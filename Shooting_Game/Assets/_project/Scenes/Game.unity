@@ -634,6 +634,8 @@ MonoBehaviour:
   aimLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  currentBulletNumber: 0
+  bulletNumberInterval: 1000
   shootRequested: 0
   requestedMousePosition: {x: 0, y: 0}
 --- !u!4 &864323842
@@ -922,7 +924,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3cde9cad715b94fadbc055dd2bb9deec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
-  enemyPrefab: {fileID: 6933809422393607037, guid: 19ab6832b82664ba49e9f90f5a4f44bd, type: 3}
+  enemyPrefabs:
+  - {fileID: 6933809422393607037, guid: 19ab6832b82664ba49e9f90f5a4f44bd, type: 3}
+  - {fileID: 15441078540316780, guid: 0b93f71e6e4a84d03b06fd5e8206249e, type: 3}
+  - {fileID: 8684459942639228996, guid: 4af575c50f2f54dde842b2ed45a628bb, type: 3}
   spawnInterval: 1
   spawnCount: 10
   spawnAreaSize: {x: 20, y: 10, z: 20}

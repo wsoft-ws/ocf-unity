@@ -1,10 +1,11 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
 {
     [Header("生成するPrefab")]
-    [SerializeField] private Enemy enemyPrefab;
+    [SerializeField] private List<Enemy> enemyPrefabs = new List<Enemy>();
 
     [Header("生成設定")]
     [SerializeField, Min(0.1f)] private float spawnInterval = 1f;
@@ -13,16 +14,12 @@ public class EnemySpawner : MonoBehaviour
     [Header("生成範囲")]
     [SerializeField] private Vector3 spawnAreaSize =
         new Vector3(20f, 10f, 20f);
-    
+
     [Header("Spawnerの移動")]
     [SerializeField] private float spawnerMoveSpeed = 1f;
 
-
-
-
     private Coroutine spawnCoroutine;
-
-    private int timecount=0;
+    private int timecount = 0;
 
     public void StartSpawning()
     {
@@ -57,17 +54,36 @@ public class EnemySpawner : MonoBehaviour
         spawnCoroutine = null;
     }
 
-    private void SpawnEnemy(){
-        if (enemyPrefab == null)
+    private void SpawnEnemy()
+    {
+        // リストが未設定、または空の場合は生成しない
+        if (enemyPrefabs == null || enemyPrefabs.Count == 0)
         {
-            Debug.LogError("Enemy Prefabが設定されていません。", this);
+            Debug.LogError(
+                "生成するEnemy Prefabが設定されていません。",
+                this
+            );
+            return;
+        }
+
+        // リスト内から一様ランダムに選択
+        int randomIndex = Random.Range(0, enemyPrefabs.Count);
+        Enemy selectedPrefab = enemyPrefabs[randomIndex];
+
+        // リスト内に未設定の要素がある場合
+        if (selectedPrefab == null)
+        {
+            Debug.LogError(
+                $"Enemy Prefabsの要素 {randomIndex} が未設定です。",
+                this
+            );
             return;
         }
 
         Vector3 spawnPosition = GetRandomPosition();
 
         Enemy enemy = Instantiate(
-            enemyPrefab,
+            selectedPrefab,
             spawnPosition,
             Quaternion.identity,
             transform
@@ -76,7 +92,8 @@ public class EnemySpawner : MonoBehaviour
         enemy.Initialize(spawnPosition);
 
         Debug.Log(
-            $"{enemy.name}を生成しました。生成座標: {spawnPosition}",
+            $"{enemy.name}を生成しました。" +
+            $"Prefab番号: {randomIndex}, 生成座標: {spawnPosition}",
             enemy
         );
     }
@@ -97,18 +114,25 @@ public class EnemySpawner : MonoBehaviour
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.red;
+
         Gizmos.DrawWireCube(
             transform.position,
             spawnAreaSize
         );
     }
-    private void Update(){
+
+    private void Update()
+    {
         transform.position +=
             Vector3.right * spawnerMoveSpeed * Time.deltaTime;
-        if (timecount==40){
+
+        if (timecount == 40)
+        {
             SpawnEnemy();
-            timecount=0;
-        }else{
+            timecount = 0;
+        }
+        else
+        {
             timecount++;
         }
     }

@@ -28,6 +28,13 @@ public class Shooter : MonoBehaviour
     [SerializeField]
     private LayerMask aimLayerMask = ~0;
 
+    [Header("弾の管理番号")]
+    [SerializeField]
+    private int currentBulletNumber = 0;
+
+    [SerializeField, Min(1)]
+    private int bulletNumberInterval = 1000;
+
     [Header("現在の状態・確認用")]
     [SerializeField]
     private bool shootRequested;
@@ -65,7 +72,11 @@ public class Shooter : MonoBehaviour
             return;
         }
 
-        Debug.Log("Shooterを開始しました。", this);
+        Debug.Log(
+            $"Shooterを開始しました。" +
+            $" 最初の弾番号: {currentBulletNumber}",
+            this
+        );
     }
 
     private void Update()
@@ -161,24 +172,33 @@ public class Shooter : MonoBehaviour
         Vector3 shootDirection =
             (targetPoint - spawnPosition).normalized;
 
+        // 今回発射する弾へ渡す番号を保存する
+        int assignedBulletNumber =
+            currentBulletNumber;
+
         Bullet1 bullet = Instantiate(
             bulletPrefab,
             spawnPosition,
             Quaternion.LookRotation(shootDirection)
         );
 
+        // 方向、継承速度、管理番号を渡す
         bullet.Initialize(
             shootDirection,
-            cameraVelocity
+            cameraVelocity,
+            assignedBulletNumber
         );
 
         Debug.Log(
             $"弾を発射しました。" +
-            $" Shooter位置: {transform.position}," +
-            $" 弾の生成位置: {bullet.transform.position}," +
-            $" 発射方向: {shootDirection}," +
-            $" カメラ速度: {cameraVelocity}",
+            $" 管理番号: {assignedBulletNumber}," +
+            $" 発射位置: {spawnPosition}," +
+            $" 発射方向: {shootDirection}",
             bullet
         );
+
+        // 次に発射する弾の番号を1000増やす
+        currentBulletNumber +=
+            bulletNumberInterval;
     }
 }

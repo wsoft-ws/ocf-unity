@@ -155,7 +155,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Bullet1
   speed: 30
   lifeTime: 5
-  attack: 10000
+  attack: 10
   collisionPrefab: {fileID: 2770303653860780382, guid: 3bd218fd83a7b44ecbebecc08eb2ed3a, type: 3}
   bulletNumber: 0
   currentVelocity: {x: 0, y: 0, z: 0}

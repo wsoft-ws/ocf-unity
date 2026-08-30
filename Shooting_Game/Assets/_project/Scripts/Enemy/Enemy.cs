@@ -4,13 +4,6 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class Enemy : MonoBehaviour
 {
-    [Header("移動速度の範囲")]
-    [SerializeField, Min(0f)]
-    private float minMoveSpeed = 1f;
-
-    [SerializeField, Min(0f)]
-    private float maxMoveSpeed = 5f;
-
     [Header("自転速度の範囲")]
     [SerializeField, Min(0f)]
     private float minRotationSpeed = 30f;
@@ -34,18 +27,17 @@ public class Enemy : MonoBehaviour
 
     [Header("部位ごとのダメージ倍率")]
     [SerializeField, Min(0f)]
-    private float aDamageMultiplier = 1f;
+    private float partADamageMultiplier = 1f;
 
     [SerializeField, Min(0f)]
-    private float bDamageMultiplier = 2f;
+    private float partBDamageMultiplier = 2f;
 
     [SerializeField, Min(0f)]
-    private float cDamageMultiplier = 1.5f;
+    private float partCDamageMultiplier = 1.5f;
 
-    [Header("ダメージを受けた管理番号")]
+    [Header("ダメージを受けた弾の管理番号")]
     [SerializeField]
-    private List<int> damagedBulletNumbers =
-        new List<int>();
+    private List<int> damagedBulletNumbers = new List<int>();
 
     [Header("現在の値・確認用")]
     [SerializeField]
@@ -73,48 +65,61 @@ public class Enemy : MonoBehaviour
 
     private void Awake()
     {
-        enemyRigidbody =
-            GetComponent<Rigidbody>();
-
+        enemyRigidbody = GetComponent<Rigidbody>();
         enemyRigidbody.useGravity = false;
         enemyRigidbody.isKinematic = false;
 
-        currentHealth =
-            maximumHealth;
+        currentHealth = maximumHealth;
     }
 
+    /// <summary>
+    /// EnemySpawnerから開始座標・移動方向・移動速度を受け取って初期化します。
+    /// </summary>
     public void Initialize(
-        Vector3 initialPosition)
+        Vector3 initialPosition,
+        Vector3 initialMoveDirection,
+        float initialMoveSpeed)
     {
-        transform.position =
-            initialPosition;
+        transform.position = initialPosition;
 
-        currentHealth =
-            maximumHealth;
-
+        currentHealth = maximumHealth;
         damagedBulletNumbers.Clear();
-
         isDestroyed = false;
 
-        moveSpeed = Random.Range(
-            minMoveSpeed,
-            maxMoveSpeed
-        );
+        if (initialMoveDirection.sqrMagnitude > 0f)
+        {
+            moveDirection = initialMoveDirection.normalized;
+        }
+        else
+        {
+            moveDirection = Vector3.back;
+        }
 
-        rotationSpeed = Random.Range(
+        moveSpeed = Mathf.Max(0f, initialMoveSpeed);
+
+        float minimumRotationSpeed = Mathf.Min(
             minRotationSpeed,
             maxRotationSpeed
         );
 
-        moveDirection =
-            Random.onUnitSphere.normalized;
+        float maximumRotationSpeed = Mathf.Max(
+            minRotationSpeed,
+            maxRotationSpeed
+        );
 
-        rotationAxis =
-            Random.onUnitSphere.normalized;
+        rotationSpeed = Random.Range(
+            minimumRotationSpeed,
+            maximumRotationSpeed
+        );
+
+        rotationAxis = Random.onUnitSphere.normalized;
+
+        float minimumMass = Mathf.Min(minMass, maxMass);
+        float maximumMass = Mathf.Max(minMass, maxMass);
 
         enemyRigidbody.mass = Random.Range(
-            minMass,
-            maxMass
+            minimumMass,
+            maximumMass
         );
 
         enemyRigidbody.linearVelocity =
@@ -129,81 +134,62 @@ public class Enemy : MonoBehaviour
 
         Debug.Log(
             $"{name}を初期化しました。" +
+            $" 位置: {initialPosition}," +
+            $" 移動方向: {moveDirection}," +
+            $" 移動速度: {moveSpeed}," +
+            $" 自転速度: {rotationSpeed}," +
+            $" 質量: {enemyRigidbody.mass}," +
             $" HP: {currentHealth}/{maximumHealth}",
             this
         );
     }
 
+    /// <summary>
+    /// Bullet1から基本ダメージ・管理番号・命中部位を受け取ります。
+    /// 最終ダメージの計算はEnemy側で行います。
+    /// </summary>
     public void ReceiveBulletDamage(
         int baseDamage,
         int sourceBulletNumber,
         EnemyPartType hitPart)
     {
-        if (isDestroyed)
+        if (isDestroyed || baseDamage <= 0)
         {
             return;
         }
 
-        if (baseDamage <= 0)
-        {
-            return;
-        }
-
-        // 同じ管理番号の弾から
-        // すでにダメージを受けている場合
-        if (damagedBulletNumbers.Contains(
-            sourceBulletNumber))
+        if (damagedBulletNumbers.Contains(sourceBulletNumber))
         {
             Debug.Log(
                 $"{name}は管理番号{sourceBulletNumber}から" +
                 "すでにダメージを受けています。",
                 this
             );
-
             return;
         }
 
-        damagedBulletNumbers.Add(
-            sourceBulletNumber
+        damagedBulletNumbers.Add(sourceBulletNumber);
+
+        float damageMultiplier = GetDamageMultiplier(hitPart);
+        int finalDamage = Mathf.RoundToInt(
+            baseDamage * damageMultiplier
         );
 
-        // 衝突した部位から倍率を決定する
-        float damageMultiplier =
-            GetDamageMultiplier(hitPart);
-
-        // 最終ダメージはEnemy側で計算する
-        int finalDamage =
-            Mathf.RoundToInt(
-                baseDamage *
-                damageMultiplier
-            );
-
-        if (damageMultiplier > 0f &&
-            finalDamage < 1)
+        if (damageMultiplier > 0f && finalDamage < 1)
         {
             finalDamage = 1;
         }
 
-        currentHealth -=
-            finalDamage;
-
-        if (currentHealth < 0)
-        {
-            currentHealth = 0;
-        }
+        currentHealth = Mathf.Max(0, currentHealth - finalDamage);
 
         Debug.Log(
-            $"{name}の{hitPart}に弾が命中しました。" +
+            $"{name}の{hitPart}に命中しました。" +
             $" 管理番号: {sourceBulletNumber}," +
             $" 基本ダメージ: {baseDamage}," +
-            $" 部位倍率: {damageMultiplier}," +
+            $" 倍率: {damageMultiplier}," +
             $" 最終ダメージ: {finalDamage}," +
             $" 残りHP: {currentHealth}/{maximumHealth}",
             this
-        );
-
-        ApplyPartEffect(
-            hitPart
         );
 
         if (currentHealth <= 0)
@@ -212,66 +198,35 @@ public class Enemy : MonoBehaviour
         }
     }
 
-    private float GetDamageMultiplier(
-        EnemyPartType hitPart)
+    private float GetDamageMultiplier(EnemyPartType hitPart)
     {
         switch (hitPart)
         {
-            case EnemyPartType.a:
-                return aDamageMultiplier;
-
             case EnemyPartType.b:
-                return bDamageMultiplier;
+                return partBDamageMultiplier;
 
             case EnemyPartType.c:
+                return partCDamageMultiplier;
+
+            case EnemyPartType.a:
             default:
-                return cDamageMultiplier;
+                return partADamageMultiplier;
         }
     }
 
-    private void ApplyPartEffect(
-        EnemyPartType hitPart)
-    {
-        switch (hitPart)
-        {
-            case EnemyPartType.a:
-                Debug.Log(
-                    $"{name}のエンジンに命中しました。",
-                    this
-                );
-                break;
-
-            case EnemyPartType.b:
-                Debug.Log(
-                    $"{name}の制御装置に命中しました。",
-                    this
-                );
-                break;
-
-            case EnemyPartType.c:
-                Debug.Log(
-                    $"{name}の本体に命中しました。",
-                    this
-                );
-                break;
-        }
-    }
-
-    private void OnCollisionEnter(
-        Collision collision)
+    private void OnCollisionEnter(Collision collision)
     {
         Enemy otherEnemy =
-            collision.gameObject
-                .GetComponentInParent<Enemy>();
+            collision.gameObject.GetComponentInParent<Enemy>();
 
-        if (otherEnemy == null ||
-            otherEnemy == this)
+        if (otherEnemy == null || otherEnemy == this)
         {
             return;
         }
 
         Debug.Log(
-            $"{name}が{otherEnemy.name}と衝突しました。",
+            $"{name}が{otherEnemy.name}と衝突しました。" +
+            $" 現在速度: {enemyRigidbody.linearVelocity}",
             this
         );
     }

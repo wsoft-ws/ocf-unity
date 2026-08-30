@@ -86,28 +86,11 @@ public class Bullet1 : MonoBehaviour
             collision.collider
                 .GetComponent<EnemyHitPart>();
 
-        // Enemyの部位でなければ何もしない
+        // EnemyまたはBossの部位でなければ何もしない
         if (hitPart == null)
         {
             return;
         }
-
-        // 部位の親からEnemy本体を取得する
-        Enemy enemy =
-            hitPart.GetComponentInParent<Enemy>();
-
-        if (enemy == null)
-        {
-            Debug.LogWarning(
-                $"{hitPart.name}にEnemyHitPartがありますが、" +
-                "親にEnemyコンポーネントがありません。",
-                hitPart
-            );
-
-            return;
-        }
-
-        hasCollided = true;
 
         Vector3 hitPosition =
             transform.position;
@@ -121,20 +104,77 @@ public class Bullet1 : MonoBehaviour
                 contact.point;
         }
 
-        // Bullet1ではダメージ計算をせず、
-        // 基本ダメージ・管理番号・部位をEnemyへ渡す
-        enemy.ReceiveBulletDamage(
-            attack,
-            bulletNumber,
-            hitPart.PartType
-        );
+        bool isBoss =
+            collision.collider.CompareTag("Boss") ||
+            collision.collider.transform.root.CompareTag("Boss");
 
-        Debug.Log(
-            $"管理番号{bulletNumber}の弾が" +
-            $"{enemy.name}の{hitPart.PartType}に命中しました。" +
-            $" 基本ダメージ: {attack}",
-            enemy
-        );
+        if (isBoss)
+        {
+            Boss boss =
+                hitPart.GetComponentInParent<Boss>();
+
+            if (boss == null)
+            {
+                Debug.LogWarning(
+                    $"{hitPart.name}はBossタグですが、" +
+                    "親にBossコンポーネントがありません。",
+                    hitPart
+                );
+
+                return;
+            }
+
+            hasCollided = true;
+
+            // Bullet1ではダメージ計算をせず、
+            // 基本ダメージ・管理番号・部位をBossへ渡す
+            boss.ReceiveBulletDamage(
+                attack,
+                bulletNumber,
+                hitPart.PartType
+            );
+
+            Debug.Log(
+                $"管理番号{bulletNumber}の弾が" +
+                $"{boss.name}の{hitPart.PartType}に命中しました。" +
+                $" 基本ダメージ: {attack}",
+                boss
+            );
+        }
+        else
+        {
+            // 部位の親からEnemy本体を取得する
+            Enemy enemy =
+                hitPart.GetComponentInParent<Enemy>();
+
+            if (enemy == null)
+            {
+                Debug.LogWarning(
+                    $"{hitPart.name}にEnemyHitPartがありますが、" +
+                    "親にEnemyコンポーネントがありません。",
+                    hitPart
+                );
+
+                return;
+            }
+
+            hasCollided = true;
+
+            // Bullet1ではダメージ計算をせず、
+            // 基本ダメージ・管理番号・部位をEnemyへ渡す
+            enemy.ReceiveBulletDamage(
+                attack,
+                bulletNumber,
+                hitPart.PartType
+            );
+
+            Debug.Log(
+                $"管理番号{bulletNumber}の弾が" +
+                $"{enemy.name}の{hitPart.PartType}に命中しました。" +
+                $" 基本ダメージ: {attack}",
+                enemy
+            );
+        }
 
         SpawnCollisionEffect(
             hitPosition

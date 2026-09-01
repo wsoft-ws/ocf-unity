@@ -4,6 +4,10 @@ using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
 {
+    [Header("生成したEnemyの格納先")]
+    [SerializeField]
+    private Transform enemiesParent;
+
     [Header("フェーズ1で生成するEnemy Prefab")]
     [SerializeField]
     private List<Enemy> phase1EnemyPrefabs = new List<Enemy>();
@@ -82,6 +86,28 @@ public class EnemySpawner : MonoBehaviour
     private bool hasSpawnedLargeEnemy;
 
     private Coroutine spawnCoroutine;
+
+    private void Awake()
+    {
+        if (enemiesParent == null)
+        {
+            GameObject enemiesObject = GameObject.Find("Enemies");
+
+            if (enemiesObject != null)
+            {
+                enemiesParent = enemiesObject.transform;
+            }
+        }
+
+        if (enemiesParent == null)
+        {
+            Debug.LogWarning(
+                "EnemiesオブジェクトがEnemySpawnerに登録されていません。" +
+                " 生成したEnemyはシーン直下に配置されます。",
+                this
+            );
+        }
+    }
 
     private void Update()
     {
@@ -219,7 +245,7 @@ public class EnemySpawner : MonoBehaviour
         if (selectedPrefab == null)
         {
             Debug.LogError(
-                $"生成可能なEnemy Prefabを選択できませんでした。" +
+                "生成可能なEnemy Prefabを選択できませんでした。" +
                 $" 現在のフェーズ: {currentPhase}",
                 this
             );
@@ -233,7 +259,8 @@ public class EnemySpawner : MonoBehaviour
         Enemy enemy = Instantiate(
             selectedPrefab,
             spawnPosition,
-            Quaternion.identity
+            Quaternion.identity,
+            enemiesParent
         );
 
         enemy.Initialize(
@@ -391,7 +418,8 @@ public class EnemySpawner : MonoBehaviour
         Boss largeEnemy = Instantiate(
             phase3LargeEnemyPrefab,
             spawnPosition,
-            Quaternion.identity
+            Quaternion.identity,
+            enemiesParent
         );
 
         largeEnemy.Initialize(

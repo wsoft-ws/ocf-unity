@@ -62,6 +62,13 @@ public class Enemy : MonoBehaviour
     [SerializeField]
     private bool isDestroyed;
 
+    [Header("スコア")]
+    [SerializeField]
+    private ScoreManager scoreManager;
+
+    [SerializeField, Min(0)]
+    private int scoreValue = 100;
+
     private Rigidbody enemyRigidbody;
 
     public int CurrentHealth => currentHealth;
@@ -87,6 +94,18 @@ public class Enemy : MonoBehaviour
                 this
             );
         }
+        if (scoreManager == null)
+        {
+            scoreManager = FindFirstObjectByType<ScoreManager>();   
+        }
+  
+        if (scoreManager == null)
+        {
+            Debug.LogWarning(
+                "シーン内にScoreManagerが見つかりません。",
+                this
+            );
+        }  
     }
 
     private void FixedUpdate()
@@ -291,6 +310,19 @@ public class Enemy : MonoBehaviour
             Debug.LogWarning(
                 "SoundManagerを取得できなかったため、" +
                 "敵撃破SEを再生できません。",
+                this
+            );
+        }
+
+        if (scoreManager != null)
+        {
+            scoreManager.AddScore(scoreValue);
+        }
+        else
+        {
+            Debug.LogWarning(
+                "ScoreManagerを取得できなかったため、" +
+                "スコアを加算できません。",
                 this
             );
         }

@@ -1368,6 +1368,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1473181559}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1678507197
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1678507198}
+  m_Layer: 0
+  m_Name: ScoreManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1678507198
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1678507197}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 50, y: -0.00003, z: 5.28819}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1779294207
 GameObject:
   m_ObjectHideFlags: 0
@@ -1569,9 +1600,9 @@ MonoBehaviour:
   - {fileID: 6933809422393607037, guid: 19ab6832b82664ba49e9f90f5a4f44bd, type: 3}
   - {fileID: 15441078540316780, guid: 0b93f71e6e4a84d03b06fd5e8206249e, type: 3}
   - {fileID: 8684459942639228996, guid: 4af575c50f2f54dde842b2ed45a628bb, type: 3}
-  spawnInterval: 1
+  spawnInterval: 0.1
   phase1SpawnCount: 5
-  normalSpawnCount: 10
+  normalSpawnCount: 5000000
   normalEnemyMinSpeed: 1
   normalEnemyMaxSpeed: 5
   useRandomDirection: 1
@@ -1603,3 +1634,4 @@ SceneRoots:
   - {fileID: 1063245424}
   - {fileID: 1473181559}
   - {fileID: 1070003113}
+  - {fileID: 1678507198}

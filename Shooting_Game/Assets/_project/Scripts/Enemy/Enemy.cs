@@ -4,6 +4,10 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class Enemy : MonoBehaviour
 {
+    [Header("サウンド")]
+    [SerializeField]
+    private SoundManager soundManager;
+
     [Header("自転速度の範囲")]
     [SerializeField, Min(0f)]
     private float minRotationSpeed = 30f;
@@ -70,6 +74,35 @@ public class Enemy : MonoBehaviour
         enemyRigidbody.isKinematic = false;
 
         currentHealth = maximumHealth;
+
+        if (soundManager == null)
+        {
+            soundManager = FindFirstObjectByType<SoundManager>();
+        }
+
+        if (soundManager == null)
+        {
+            Debug.LogWarning(
+                "シーン内にSoundManagerが見つかりません。",
+                this
+            );
+        }
+    }
+
+    private void FixedUpdate()
+    {
+        if (!isInitialized || isDestroyed)
+        {
+            return;
+        }
+
+        enemyRigidbody.linearVelocity =
+            moveDirection * moveSpeed;
+
+        enemyRigidbody.angularVelocity =
+            rotationAxis *
+            rotationSpeed *
+            Mathf.Deg2Rad;
     }
 
     /// <summary>
@@ -239,11 +272,28 @@ public class Enemy : MonoBehaviour
         }
 
         isDestroyed = true;
+        isInitialized = false;
+
+        enemyRigidbody.linearVelocity = Vector3.zero;
+        enemyRigidbody.angularVelocity = Vector3.zero;
 
         Debug.Log(
             $"{name}の体力が0になりました。",
             this
         );
+
+        if (soundManager != null)
+        {
+            soundManager.PlayEnemyDestroyedSE();
+        }
+        else
+        {
+            Debug.LogWarning(
+                "SoundManagerを取得できなかったため、" +
+                "敵撃破SEを再生できません。",
+                this
+            );
+        }
 
         Destroy(gameObject);
     }

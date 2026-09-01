@@ -3,6 +3,10 @@ using UnityEngine.InputSystem;
 
 public class Shooter : MonoBehaviour
 {
+    [Header("サウンド")]
+    [SerializeField]
+    private SoundManager soundManager;
+
     [Header("射撃に使用するカメラ")]
     [SerializeField]
     private Camera aimCamera;
@@ -47,6 +51,19 @@ public class Shooter : MonoBehaviour
         if (aimCamera == null)
         {
             aimCamera = Camera.main;
+        }
+
+        if (soundManager == null)
+        {
+            soundManager = FindFirstObjectByType<SoundManager>();
+        }
+
+        if (soundManager == null)
+        {
+            Debug.LogWarning(
+                "シーン内にSoundManagerが見つかりません。",
+                this
+            );
         }
     }
 
@@ -184,18 +201,23 @@ public class Shooter : MonoBehaviour
 
         // 方向、継承速度、管理番号を渡す
         bullet.Initialize(
-            shootDirection,
-            cameraVelocity,
-            assignedBulletNumber
+        shootDirection,
+        cameraVelocity,
+        assignedBulletNumber
         );
 
-        Debug.Log(
-            $"弾を発射しました。" +
-            $" 管理番号: {assignedBulletNumber}," +
-            $" 発射位置: {spawnPosition}," +
-            $" 発射方向: {shootDirection}",
-            bullet
-        );
+        if (soundManager != null)
+        {
+            soundManager.PlayShotSE();
+        }
+        else
+        {
+            Debug.LogWarning(
+                "SoundManagerを取得できなかったため、" +
+                "発射SEを再生できません。",
+                this
+            );
+        }   
 
         // 次に発射する弾の番号を1000増やす
         currentBulletNumber +=

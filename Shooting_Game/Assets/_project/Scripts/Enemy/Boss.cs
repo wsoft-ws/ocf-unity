@@ -8,6 +8,10 @@ public class Boss : MonoBehaviour
     [SerializeField]
     private GameManager gameManager;
 
+    [Header("サウンド")]
+    [SerializeField]
+    private SoundManager soundManager;
+
     [Header("自転速度の範囲")]
     [SerializeField, Min(0f)]
     private float minRotationSpeed = 30f;
@@ -84,6 +88,19 @@ public class Boss : MonoBehaviour
         {
             Debug.LogWarning(
                 "シーン内にGameManagerが見つかりません。",
+                this
+            );
+        }
+
+        if (soundManager == null)
+        {
+            soundManager = FindFirstObjectByType<SoundManager>();
+        }
+
+        if (soundManager == null)
+        {
+            Debug.LogWarning(
+                "シーン内にSoundManagerが見つかりません。",
                 this
             );
         }
@@ -280,6 +297,19 @@ public class Boss : MonoBehaviour
             $"{name}の体力が0になりました。",
             this
         );
+
+        if (soundManager != null)
+        {
+            soundManager.PlayEnemyDestroyedSE();
+        }
+        else
+        {
+            Debug.LogWarning(
+                "SoundManagerを取得できなかったため、" +
+                "敵撃破SEを再生できません。",
+                this
+            );
+        }
 
         if (gameManager != null)
         {

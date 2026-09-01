@@ -37,10 +37,13 @@ public class GameManager : MonoBehaviour
     [SerializeField]
     private EnemySpawner enemySpawner;
 
+    [Header("サウンド")]
+    [SerializeField]
+    private SoundManager soundManager;
+
     [Header("現在の状態・確認用")]
     [SerializeField]
-    private GamePhase currentPhase =
-        GamePhase.None;
+    private GamePhase currentPhase = GamePhase.None;
 
     [SerializeField]
     private bool isPlaying;
@@ -55,6 +58,22 @@ public class GameManager : MonoBehaviour
     public bool IsPlaying => isPlaying;
     public float RemainingTime => remainingTime;
     public bool Phase3Succeeded => phase3Succeeded;
+
+    private void Awake()
+    {
+        if (soundManager == null)
+        {
+            soundManager = GetComponent<SoundManager>();
+        }
+
+        if (soundManager == null)
+        {
+            Debug.LogError(
+                "GameManagerにSoundManagerがアタッチされていません。",
+                this
+            );
+        }
+    }
 
     private void Start()
     {
@@ -75,6 +94,11 @@ public class GameManager : MonoBehaviour
     {
         isPlaying = true;
         phase3Succeeded = false;
+
+        if (soundManager != null)
+        {
+            soundManager.PlayBGM();
+        }
 
         StartPhase(GamePhase.Phase1);
 
@@ -249,6 +273,11 @@ public class GameManager : MonoBehaviour
         remainingTime = 0f;
         currentPhase = GamePhase.Finished;
 
+        if (soundManager != null)
+        {
+            soundManager.StopBGM();
+        }
+
         if (enemySpawner != null)
         {
             enemySpawner.StopSpawning();
@@ -284,14 +313,9 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        int totalSeconds =
-            Mathf.CeilToInt(remainingTime);
-
-        int minutes =
-            totalSeconds / 60;
-
-        int seconds =
-            totalSeconds % 60;
+        int totalSeconds = Mathf.CeilToInt(remainingTime);
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
 
         remainingTimeText.text =
             $"残り時間 {minutes:00}:{seconds:00}";
@@ -304,12 +328,10 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        phaseText.text =
-            GetPhaseDisplayName(currentPhase);
+        phaseText.text = GetPhaseDisplayName(currentPhase);
     }
 
-    private string GetPhaseDisplayName(
-        GamePhase phase)
+    private string GetPhaseDisplayName(GamePhase phase)
     {
         switch (phase)
         {

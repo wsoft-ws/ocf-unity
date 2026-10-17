@@ -1,485 +1,170 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
 {
-    [Header("生成したEnemyの格納先")]
-    [SerializeField]
-    private Transform enemiesParent;
+    [System.Serializable]
+    private class WaveSpawnSettings
+    {
+        [Min(0.01f)] public float spawnInterval = 0.1f;
+        [Min(0f)] public float minimumSpeed = 1f;
+        [Min(0f)] public float maximumSpeed = 5f;
+    }
 
-    [Header("フェーズ1で生成するEnemy Prefab")]
-    [SerializeField]
-    private List<Enemy> phase1EnemyPrefabs = new List<Enemy>();
+    [Header("参照")]
+    [SerializeField] private GameManager gameManager;
+    [SerializeField] private CameraPartyController cameraController;
+    [SerializeField] private Transform enemysParent;
 
-    [Header("フェーズ2・3・4で生成するEnemy Prefab")]
-    [SerializeField]
-    private List<Enemy> normalEnemyPrefabs = new List<Enemy>();
+    [Header("通常Enemyのプレハブ")]
+    [SerializeField] private List<Enemy> enemyPrefabs = new List<Enemy>();
 
-    [Header("生成間隔")]
-    [SerializeField, Min(0.1f)]
-    private float spawnInterval = 1f;
+    [Header("生成範囲")]
+    [SerializeField, Min(0f)] private float chebyshevRadius = 10f;
 
-    [Header("フェーズ1の生成数")]
-    [SerializeField, Min(1)]
-    private int phase1SpawnCount = 5;
+    [Header("WAVE別設定")]
+    [SerializeField] private WaveSpawnSettings wave1 = new WaveSpawnSettings();
+    [SerializeField] private WaveSpawnSettings wave2 = new WaveSpawnSettings();
+    [SerializeField] private WaveSpawnSettings wave3 = new WaveSpawnSettings();
+    [SerializeField] private WaveSpawnSettings wave4 = new WaveSpawnSettings();
 
-    [Header("フェーズ2・3・4の生成数")]
-    [SerializeField, Min(1)]
-    private int normalSpawnCount = 10;
-
-    [Header("通常Enemyの移動速度範囲")]
-    [SerializeField, Min(0f)]
-    private float normalEnemyMinSpeed = 1f;
-
-    [SerializeField, Min(0f)]
-    private float normalEnemyMaxSpeed = 5f;
-
-    [Header("通常Enemyの移動方向")]
-    [SerializeField]
-    private bool useRandomDirection = true;
-
-    [SerializeField]
-    private Vector3 normalEnemyDirection = Vector3.back;
-
-    [Header("フェーズ3の大型Enemy")]
-    [SerializeField]
-    private Boss phase3LargeEnemyPrefab;
-
-    [Header("フェーズ3大型EnemyのSpawner基準座標")]
-    [SerializeField]
-    private Vector3 phase3LargeEnemyRelativePosition =
-        new Vector3(0f, 0f, 20f);
-
-    [Header("フェーズ3大型Enemyの移動方向")]
-    [SerializeField]
-    private Vector3 phase3LargeEnemyDirection = Vector3.back;
-
-    [Header("フェーズ3大型Enemyの移動速度")]
-    [SerializeField, Min(0f)]
-    private float phase3LargeEnemySpeed = 2f;
-
-    [Header("通常Enemyの生成範囲")]
-    [SerializeField]
-    private Vector3 spawnAreaSize =
-        new Vector3(20f, 10f, 20f);
-
-    [Header("Spawnerの移動")]
-    [SerializeField]
-    private float spawnerMoveSpeed = 1f;
-
-    [Header("現在の状態・確認用")]
-    [SerializeField]
-    private GameManager.GamePhase currentPhase =
-        GameManager.GamePhase.None;
-
-    [SerializeField]
-    private int currentSpawnCount;
-
-    [SerializeField]
-    private int totalSpawnCount;
-
-    [SerializeField]
-    private bool isSpawning;
-
-    [SerializeField]
-    private bool hasSpawnedLargeEnemy;
-
-    private Coroutine spawnCoroutine;
+    private float spawnTimer;
+    private GameManager.GameState previousState;
 
     private void Awake()
     {
-        if (enemiesParent == null)
+        if (enemysParent == null)
         {
-            GameObject enemiesObject = GameObject.Find("Enemies");
+            GameObject enemysObject = GameObject.Find("Enemys");
 
-            if (enemiesObject != null)
+            if (enemysObject != null)
             {
-                enemiesParent = enemiesObject.transform;
+                enemysParent = enemysObject.transform;
             }
-        }
-
-        if (enemiesParent == null)
-        {
-            Debug.LogWarning(
-                "EnemiesオブジェクトがEnemySpawnerに登録されていません。" +
-                " 生成したEnemyはシーン直下に配置されます。",
-                this
-            );
         }
     }
 
     private void Update()
     {
-        transform.position +=
-            Vector3.right *
-            spawnerMoveSpeed *
-            Time.deltaTime;
+        FollowCameraA();
+        UpdateSpawning();
     }
 
-    public void ApplyPhaseSettings(GameManager.GamePhase phase)
+    private void FollowCameraA()
     {
-        StopSpawning();
-
-        currentPhase = phase;
-        currentSpawnCount = 0;
-        hasSpawnedLargeEnemy = false;
-
-        switch (currentPhase)
-        {
-            case GameManager.GamePhase.Phase1:
-                break;
-
-            case GameManager.GamePhase.Phase2:
-                break;
-
-            case GameManager.GamePhase.Phase3:
-                SpawnPhase3LargeEnemy();
-                break;
-
-            case GameManager.GamePhase.Phase4:
-                break;
-
-            case GameManager.GamePhase.Finished:
-                Debug.Log(
-                    "ゲーム終了のためEnemy生成を停止しました。",
-                    this
-                );
-                return;
-
-            case GameManager.GamePhase.None:
-            default:
-                Debug.LogWarning(
-                    $"未対応のフェーズが渡されました: {phase}",
-                    this
-                );
-                return;
-        }
-
-        StartSpawning();
-
-        Debug.Log(
-            $"{currentPhase}の設定を適用しました。" +
-            $" 通常Enemy生成予定数: {GetCurrentSpawnLimit()}",
-            this
-        );
-    }
-
-    public void StartSpawning()
-    {
-        if (spawnCoroutine != null)
+        if (cameraController == null)
         {
             return;
         }
 
-        if (!HasValidPrefabForCurrentPhase())
+        Transform cameraA = cameraController.CameraATransform;
+
+        if (cameraA != null)
         {
-            Debug.LogError(
-                $"{currentPhase}で生成可能なEnemy Prefabがありません。" +
-                " InspectorのPrefabリストを確認してください。",
-                this
-            );
+            transform.position =
+                cameraA.position + new Vector3(50f, 0f, 30f);
+        }
+    }
+
+    private void UpdateSpawning()
+    {
+        if (gameManager == null)
+        {
             return;
         }
 
-        isSpawning = true;
-        spawnCoroutine = StartCoroutine(SpawnRoutine());
-    }
+        GameManager.GameState state = gameManager.CurrentState;
+        WaveSpawnSettings settings = GetSettings(state);
 
-    public void StopSpawning()
-    {
-        if (spawnCoroutine != null)
+        if (settings == null)
         {
-            StopCoroutine(spawnCoroutine);
-            spawnCoroutine = null;
+            spawnTimer = 0f;
+            previousState = state;
+            return;
         }
 
-        isSpawning = false;
-    }
+        bool continuesWave1Settings =
+            previousState == GameManager.GameState.BeforeStart &&
+            state == GameManager.GameState.Wave1;
 
-    private IEnumerator SpawnRoutine()
-    {
-        int spawnLimit = GetCurrentSpawnLimit();
-
-        while (currentSpawnCount < spawnLimit)
+        if (state != previousState && !continuesWave1Settings)
         {
-            if (!SpawnEnemy())
-            {
-                break;
-            }
-
-            yield return new WaitForSeconds(spawnInterval);
+            spawnTimer = 0f;
         }
 
-        spawnCoroutine = null;
-        isSpawning = false;
+        previousState = state;
+        spawnTimer -= Time.deltaTime;
 
-        Debug.Log(
-            $"{currentPhase}の通常Enemy生成を終了しました。" +
-            $" 生成数: {currentSpawnCount}",
-            this
+        if (spawnTimer > 0f)
+        {
+            return;
+        }
+
+        SpawnEnemy(settings);
+        spawnTimer = settings.spawnInterval;
+    }
+
+    private void SpawnEnemy(WaveSpawnSettings settings)
+    {
+        if (enemyPrefabs == null || enemyPrefabs.Count == 0)
+        {
+            return;
+        }
+
+        Enemy prefab = enemyPrefabs[Random.Range(0, enemyPrefabs.Count)];
+
+        if (prefab == null)
+        {
+            return;
+        }
+
+        Vector3 offset = new Vector3(
+            Random.Range(-chebyshevRadius, chebyshevRadius),
+            Random.Range(-chebyshevRadius, chebyshevRadius),
+            Random.Range(-chebyshevRadius, chebyshevRadius)
         );
-    }
 
-    private int GetCurrentSpawnLimit()
-    {
-        switch (currentPhase)
-        {
-            case GameManager.GamePhase.Phase1:
-                return phase1SpawnCount;
-
-            case GameManager.GamePhase.Phase2:
-            case GameManager.GamePhase.Phase3:
-            case GameManager.GamePhase.Phase4:
-                return normalSpawnCount;
-
-            default:
-                return 0;
-        }
-    }
-
-    private bool SpawnEnemy()
-    {
-        Enemy selectedPrefab = GetRandomEnemyPrefab();
-
-        if (selectedPrefab == null)
-        {
-            Debug.LogError(
-                "生成可能なEnemy Prefabを選択できませんでした。" +
-                $" 現在のフェーズ: {currentPhase}",
-                this
-            );
-            return false;
-        }
-
-        Vector3 spawnPosition = GetRandomPosition();
-        Vector3 moveDirection = GetNormalEnemyDirection();
-        float moveSpeed = GetNormalEnemySpeed();
+        Vector3 direction = Random.onUnitSphere;
+        float minimumSpeed = Mathf.Min(
+            settings.minimumSpeed,
+            settings.maximumSpeed
+        );
+        float maximumSpeed = Mathf.Max(
+            settings.minimumSpeed,
+            settings.maximumSpeed
+        );
 
         Enemy enemy = Instantiate(
-            selectedPrefab,
-            spawnPosition,
-            Quaternion.identity,
-            enemiesParent
+            prefab,
+            transform.position + offset,
+            Quaternion.LookRotation(direction),
+            enemysParent
         );
 
-        enemy.Initialize(
-            spawnPosition,
-            moveDirection,
-            moveSpeed
-        );
+        Rigidbody enemyRigidbody = enemy.GetComponent<Rigidbody>();
 
-        currentSpawnCount++;
-        totalSpawnCount++;
-
-        Debug.Log(
-            $"{enemy.name}を生成しました。" +
-            $" フェーズ: {currentPhase}," +
-            $" 開始座標: {spawnPosition}," +
-            $" 移動方向: {moveDirection.normalized}," +
-            $" 移動速度: {moveSpeed}," +
-            $" フェーズ内生成数: {currentSpawnCount}," +
-            $" 合計生成数: {totalSpawnCount}",
-            enemy
-        );
-
-        return true;
-    }
-
-    private Vector3 GetNormalEnemyDirection()
-    {
-        if (useRandomDirection)
+        if (enemyRigidbody != null)
         {
-            return Random.onUnitSphere.normalized;
+            enemyRigidbody.linearVelocity =
+                direction * Random.Range(minimumSpeed, maximumSpeed);
         }
-
-        if (normalEnemyDirection.sqrMagnitude > 0f)
-        {
-            return normalEnemyDirection.normalized;
-        }
-
-        Debug.LogWarning(
-            "通常Enemyの移動方向が(0, 0, 0)です。" +
-            " Vector3.backを使用します。",
-            this
-        );
-
-        return Vector3.back;
     }
 
-    private float GetNormalEnemySpeed()
+    private WaveSpawnSettings GetSettings(GameManager.GameState state)
     {
-        float minimumSpeed = Mathf.Min(
-            normalEnemyMinSpeed,
-            normalEnemyMaxSpeed
-        );
-
-        float maximumSpeed = Mathf.Max(
-            normalEnemyMinSpeed,
-            normalEnemyMaxSpeed
-        );
-
-        return Random.Range(minimumSpeed, maximumSpeed);
-    }
-
-    private Enemy GetRandomEnemyPrefab()
-    {
-        List<Enemy> validPrefabs = GetValidPrefabs(
-            GetPrefabListForCurrentPhase()
-        );
-
-        if (validPrefabs.Count == 0)
+        switch (state)
         {
-            return null;
-        }
-
-        int randomIndex = Random.Range(0, validPrefabs.Count);
-        return validPrefabs[randomIndex];
-    }
-
-    private List<Enemy> GetPrefabListForCurrentPhase()
-    {
-        switch (currentPhase)
-        {
-            case GameManager.GamePhase.Phase1:
-                return phase1EnemyPrefabs;
-
-            case GameManager.GamePhase.Phase2:
-            case GameManager.GamePhase.Phase3:
-            case GameManager.GamePhase.Phase4:
-                return normalEnemyPrefabs;
-
+            case GameManager.GameState.BeforeStart:
+            case GameManager.GameState.Wave1:
+                return wave1;
+            case GameManager.GameState.Wave2:
+                return wave2;
+            case GameManager.GameState.Wave3:
+                return wave3;
+            case GameManager.GameState.Wave4:
+                return wave4;
             default:
                 return null;
         }
-    }
-
-    private List<Enemy> GetValidPrefabs(List<Enemy> sourcePrefabs)
-    {
-        List<Enemy> validPrefabs = new List<Enemy>();
-
-        if (sourcePrefabs == null)
-        {
-            return validPrefabs;
-        }
-
-        foreach (Enemy enemyPrefab in sourcePrefabs)
-        {
-            if (enemyPrefab != null)
-            {
-                validPrefabs.Add(enemyPrefab);
-            }
-        }
-
-        return validPrefabs;
-    }
-
-    private bool HasValidPrefabForCurrentPhase()
-    {
-        return GetValidPrefabs(
-            GetPrefabListForCurrentPhase()
-        ).Count > 0;
-    }
-
-    private void SpawnPhase3LargeEnemy()
-    {
-        if (currentPhase != GameManager.GamePhase.Phase3 ||
-            hasSpawnedLargeEnemy)
-        {
-            return;
-        }
-
-        if (phase3LargeEnemyPrefab == null)
-        {
-            Debug.LogWarning(
-                "フェーズ3の大型Enemy Prefabが設定されていません。",
-                this
-            );
-            return;
-        }
-
-        Vector3 spawnPosition =
-            transform.position +
-            phase3LargeEnemyRelativePosition;
-
-        Vector3 moveDirection = phase3LargeEnemyDirection;
-
-        if (moveDirection.sqrMagnitude <= 0f)
-        {
-            Debug.LogWarning(
-                "フェーズ3大型Enemyの移動方向が(0, 0, 0)です。" +
-                " Vector3.backを使用します。",
-                this
-            );
-
-            moveDirection = Vector3.back;
-        }
-
-        Boss largeEnemy = Instantiate(
-            phase3LargeEnemyPrefab,
-            spawnPosition,
-            Quaternion.identity,
-            enemiesParent
-        );
-
-        largeEnemy.Initialize(
-            spawnPosition,
-            moveDirection,
-            phase3LargeEnemySpeed
-        );
-
-        hasSpawnedLargeEnemy = true;
-        totalSpawnCount++;
-
-        Debug.Log(
-            "フェーズ3の大型Enemyを生成しました。" +
-            $" Spawner位置: {transform.position}," +
-            $" 相対位置: {phase3LargeEnemyRelativePosition}," +
-            $" 生成位置: {spawnPosition}," +
-            $" 移動方向: {moveDirection.normalized}," +
-            $" 移動速度: {phase3LargeEnemySpeed}",
-            largeEnemy
-        );
-    }
-
-    private Vector3 GetRandomPosition()
-    {
-        Vector3 halfSize = spawnAreaSize * 0.5f;
-
-        Vector3 randomOffset = new Vector3(
-            Random.Range(-halfSize.x, halfSize.x),
-            Random.Range(-halfSize.y, halfSize.y),
-            Random.Range(-halfSize.z, halfSize.z)
-        );
-
-        return transform.position + randomOffset;
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireCube(transform.position, spawnAreaSize);
-
-        Gizmos.color = Color.yellow;
-
-        Vector3 largeEnemyPosition =
-            transform.position +
-            phase3LargeEnemyRelativePosition;
-
-        Gizmos.DrawWireSphere(largeEnemyPosition, 1f);
-
-        if (phase3LargeEnemyDirection.sqrMagnitude > 0f)
-        {
-            Gizmos.DrawLine(
-                largeEnemyPosition,
-                largeEnemyPosition +
-                phase3LargeEnemyDirection.normalized * 5f
-            );
-        }
-    }
-
-    private void OnDisable()
-    {
-        StopSpawning();
     }
 }

@@ -1,0 +1,165 @@
+[
+  {
+    "source": "70 meter dish.glb",
+    "status": "ok",
+    "geometries": 1,
+    "vertices": 44556,
+    "faces": 14852,
+    "files": [
+      "70 meter dish.obj",
+      "material.mtl",
+      "Antenna.png"
+    ]
+  },
+  {
+    "source": "Dawn.glb",
+    "status": "ok",
+    "geometries": 10,
+    "vertices": 20776,
+    "faces": 32096,
+    "files": [
+      "material.mtl",
+      "foil_gold.png",
+      "Dawn.obj",
+      "tex_01.png",
+      "foil_silver_2.png"
+    ]
+  },
+  {
+    "source": "Hammer.glb",
+    "status": "ok",
+    "geometries": 3,
+    "vertices": 1092,
+    "faces": 692,
+    "files": [
+      "material.mtl",
+      "Hammer.obj"
+    ]
+  },
+  {
+    "source": "Helmet.glb",
+    "status": "ok",
+    "geometries": 7,
+    "vertices": 39843,
+    "faces": 64664,
+    "files": [
+      "material.mtl",
+      "Helmet.obj"
+    ]
+  },
+  {
+    "source": "Mark III Spacesuit.glb",
+    "status": "ok",
+    "geometries": 14,
+    "vertices": 101935,
+    "faces": 69202,
+    "files": [
+      "MKIII:MarkIII_8sizedwithoutskeleton_lambert5SG.png",
+      "material.mtl",
+      "Mark III Spacesuit.obj"
+    ]
+  },
+  {
+    "source": "Mercury Spacesuit.glb",
+    "status": "ok",
+    "geometries": 17,
+    "vertices": 80923,
+    "faces": 110252,
+    "files": [
+      "material.mtl",
+      "Mercury Spacesuit.obj"
+    ]
+  },
+  {
+    "source": "Ratchet.glb",
+    "status": "ok",
+    "geometries": 1,
+    "vertices": 4690,
+    "faces": 5646,
+    "files": [
+      "Ratchet.obj",
+      "material.mtl"
+    ]
+  },
+  {
+    "source": "Saturn V.glb",
+    "status": "ok",
+    "geometries": 52,
+    "vertices": 22416,
+    "faces": 34814,
+    "files": [
+      "material.mtl",
+      "blinn8SG.png",
+      "blinn10SG.png",
+      "blinn9SG.png",
+      "Saturn V.obj",
+      "blinn11SG.png"
+    ]
+  },
+  {
+    "source": "Space Shuttle (A).glb",
+    "status": "ok",
+    "geometries": 234,
+    "vertices": 131643,
+    "faces": 212970,
+    "files": [
+      "Space Shuttle (A).obj",
+      "material.mtl"
+    ]
+  },
+  {
+    "source": "Space Shuttle (B).glb",
+    "status": "ok",
+    "geometries": 1,
+    "vertices": 1440,
+    "faces": 2476,
+    "files": [
+      "Space Shuttle (B).obj",
+      "material.mtl"
+    ]
+  },
+  {
+    "source": "Space Shuttle (C).glb",
+    "status": "ok",
+    "geometries": 1,
+    "vertices": 3839,
+    "faces": 4999,
+    "files": [
+      "material.mtl",
+      "Space Shuttle (C).obj"
+    ]
+  },
+  {
+    "source": "Space Shuttle (D).glb",
+    "status": "ok",
+    "geometries": 42,
+    "vertices": 13851,
+    "faces": 19378,
+    "files": [
+      "nose top.png",
+      "OMS pod stb.png",
+      "tail.png",
+      "shut-bay.png",
+      "wing flap top.png",
+      "material.mtl",
+      "side prt.png",
+      "belly.png",
+      "OMS pod prt.png",
+      "side stb.png",
+      "Space Shuttle (D).obj",
+      "fusolage aft eng.png",
+      "wingtop.png"
+    ]
+  },
+  {
+    "source": "Wrench.glb",
+    "status": "ok",
+    "geometries": 1,
+    "vertices": 4596,
+    "faces": 6310,
+    "files": [
+      "material.mtl",
+      "Wrench.obj"
+    ]
+  }
+]

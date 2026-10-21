@@ -142,7 +142,7 @@ GameObject:
   - component: {fileID: -6070826672626190}
   - component: {fileID: 411147838133714948}
   m_Layer: 0
-  m_Name: Sphere 4
+  m_Name: "\u30A8\u30EC\u30E1\u30F3\u30BF\u30EA\u30AA\u9EC4"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -281,5 +281,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f451e994d93240b2b9b450668c743b0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
+  enemyTypeId: 3
   maxHealth: 10
   scoreValue: 100
+  playerAColor: {r: 1, g: 0, b: 0, a: 1}
+  playerBColor: {r: 0, g: 0, b: 1, a: 1}
+  playerCColor: {r: 0, g: 1, b: 0, a: 1}
+  emissionIntensity: 4

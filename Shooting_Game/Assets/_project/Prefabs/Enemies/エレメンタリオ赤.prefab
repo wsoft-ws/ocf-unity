@@ -142,7 +142,7 @@ GameObject:
   - component: {fileID: -6070826672626190}
   - component: {fileID: 411147838133714948}
   m_Layer: 0
-  m_Name: Sphere
+  m_Name: "\u30A8\u30EC\u30E1\u30F3\u30BF\u30EA\u30AA\u8D64"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -157,7 +157,7 @@ Transform:
   m_GameObject: {fileID: 7024827419886179867}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.252, y: 205.09, z: 3.705}
+  m_LocalPosition: {x: -0.252, y: 204.2, z: 3.705}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -197,7 +197,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 48df089b36e7a4abe88d67ca75cc688d, type: 2}
+  - {fileID: 2100000, guid: 525236ee8e6c146db986ae3bd91686e1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -281,5 +281,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f451e994d93240b2b9b450668c743b0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
+  enemyTypeId: 1
   maxHealth: 10
   scoreValue: 100
+  playerAColor: {r: 1, g: 0, b: 0, a: 1}
+  playerBColor: {r: 0, g: 0, b: 1, a: 1}
+  playerCColor: {r: 0, g: 1, b: 0, a: 1}
+  emissionIntensity: 4

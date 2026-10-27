@@ -186,6 +186,7 @@ MonoBehaviour:
   shooterCamera: {fileID: 3890391329473446688}
   bulletPrefab: {fileID: 2258370581097962349, guid: 66c2c5d21ecc14cfd98d7c988d86b8f1, type: 3}
   bulletsParent: {fileID: 0}
+  impactEffectsParent: {fileID: 0}
   splitBulletSourcePrefab: {fileID: 8535493677776840740, guid: ac3b5b000c22a4f35a611f3bb2a00255, type: 3}
   mode2BulletPrefab: {fileID: 6883645160242828198, guid: 6b8e77cb2d6484e74a2a890f80d07061, type: 3}
   homingBulletPrefab: {fileID: 4979759193091475270, guid: 4982afcc61d844b3b8cb08cfee4e14aa, type: 3}

@@ -3,7 +3,42 @@ guid: cea16346a543c4e45a6a953586d1a1ea
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: BaseMat
+    second: {fileID: 2100000, guid: fc54d44fdb2eb254694c500a13f60811, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: CylinderMat
+    second: {fileID: 2100000, guid: 856154dfa6036834ba8fbb3e4e6bd36f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FingerMat
+    second: {fileID: 2100000, guid: 5f51f5fe03a46bf49a186146abaa1146, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ForeArmMat
+    second: {fileID: 2100000, guid: 66b0ef040cbcab6478cebaf32c47e5bc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: HandMat
+    second: {fileID: 2100000, guid: ea7377773154cf5418b2a6bd2f22af08, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ShoulderMat
+    second: {fileID: 2100000, guid: 78419f3f9e7c6b2429a36884441ee387, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: UpperArmMat
+    second: {fileID: 2100000, guid: abb93d8c9a992894591dd8f6c1e9672e, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

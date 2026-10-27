@@ -3,7 +3,47 @@ guid: a8d15473ea511a44f805c174eaf75caf
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gun.Part_1.MAT
+    second: {fileID: 2100000, guid: be0536c4cdff2084598d3f1fac6f6f9c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gun.Part_2.MAT
+    second: {fileID: 2100000, guid: ea355ab4406f49d48972d466c592b39f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gun.Part_3.MAT
+    second: {fileID: 2100000, guid: 7ef4edfb9ef11de47be9cd3fd0eb9d2a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Patriot.Cabin.1.Glass.MAT
+    second: {fileID: 2100000, guid: f01b58f6d3bfef346be43b82cc009b39, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Patriot.Engine_Lights.MAT
+    second: {fileID: 2100000, guid: 06598ef760d8acc478db95fe20197832, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Patriot.Hatch.1.MAT
+    second: {fileID: 2100000, guid: 0a284cb6dc609a446b4bb50a0380a5cd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Patriot.Hull.1.MAT
+    second: {fileID: 2100000, guid: 9d7c7a170df17e14dba698b2f8dbb78c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Patriot.Merged_Parts.MAT
+    second: {fileID: 2100000, guid: bd927df443f385848897f36bbdadd813, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

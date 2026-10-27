@@ -3,7 +3,22 @@ guid: a1508552cedf6f1488eeffc59d0103f8
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: aluminum_dark
+    second: {fileID: 2100000, guid: 1d9d6f194bc933c45b19c71f7487ed88, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: aluminum_gold
+    second: {fileID: 2100000, guid: 52427d85bdcc3f84e94bf10b60370fbc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: engrave
+    second: {fileID: 2100000, guid: 54f722f282674f540adf94dc4a670c41, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

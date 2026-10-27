@@ -1,0 +1,118 @@
+# Blender 5.2.2 LTS MTL File: 'Assembly_1.Patriot_1.blend'
+# www.blender.org
+
+newmtl Gun.Part_1.MAT
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+Ps 0.100000
+Pc 0.000000
+Pcr 0.030000
+aniso 0.000000
+anisor 0.000000
+map_Kd /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.DIFF.png
+map_Pm /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.METAL.png
+map_Pr /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.ROUG.png
+map_Bump -bm 0.500000 /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.NORM.png
+
+newmtl Gun.Part_2.MAT
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+Ps 0.100000
+Pc 0.000000
+Pcr 0.030000
+aniso 0.000000
+anisor 0.000000
+map_Kd /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.DIFF.png
+map_Pm /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.METAL.png
+map_Pr /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.ROUG.png
+map_Bump -bm 0.500000 /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.NORM.png
+
+newmtl Gun.Part_3.MAT
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+Ps 0.100000
+Pc 0.000000
+Pcr 0.030000
+aniso 0.000000
+anisor 0.000000
+map_Kd /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.DIFF.png
+map_Pm /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.METAL.png
+map_Pr /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.ROUG.png
+map_Bump -bm 0.500000 /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Gun.1024x1024.NORM.png
+
+newmtl Patriot.Cabin.1.Glass.MAT
+Kd 0.800000 0.800000 0.800000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 2
+Pr 0.500000
+Pm 0.000000
+
+newmtl Patriot.Engine_Lights.MAT
+Kd 0.800000 0.800000 0.800000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.000000
+d 1.000000
+illum 2
+Pr 0.500000
+Pm 0.000000
+
+newmtl Patriot.Hatch.1.MAT
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+Ps 0.100000
+Pc 0.000000
+Pcr 0.030000
+aniso 0.000000
+anisor 0.000000
+map_Kd /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot.Hatch.1.512x512.DIF.Blue.png
+map_Pm /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot.Hatch.1.512x512.METAL.png
+map_Pr /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot.Hatch.1.512x512.ROUG.png
+map_Bump -bm 0.500000 /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot.Hatch.1.512x512.NORM.png
+
+newmtl Patriot.Hull.1.MAT
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+Ps 0.100000
+Pc 0.000000
+Pcr 0.030000
+aniso 0.000000
+anisor 0.000000
+map_Kd /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot.Hull.1.2048x2048.DIFF.Blue.png
+map_Pm /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot.Hull.1.2048x2048.METAL.png
+map_Pr /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot.Hull.1.2048x2048.ROUG.png
+map_Bump -bm 0.500000 /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot.Hull.1.2048x2048.NORM.png
+
+newmtl Patriot.Merged_Parts.MAT
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+Ps 0.100000
+Pc 0.000000
+Pcr 0.030000
+aniso 0.000000
+anisor 0.000000
+map_Kd /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot_1.Merged_Parts.2048x2048.DIFF.Blue_Black.png
+map_Pm /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot_1.Merged_Parts.2048x2048.METAL.png
+map_Pr /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot_1.Merged_Parts.2048x2048.ROUG.png
+map_Bump -bm 0.500000 /Users/nikoyaka/Downloads/Patriot.Type_1.2048.Textures/Patriot_1.Merged_Parts.2048x2048.NORM.png

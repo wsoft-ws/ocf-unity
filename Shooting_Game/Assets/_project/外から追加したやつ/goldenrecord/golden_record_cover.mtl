@@ -1,0 +1,35 @@
+newmtl gold_record
+Ka 0.15 0.12 0.05
+Kd 0.93 0.73 0.22
+Ks 0.95 0.855 0.475
+Ns 120
+illum 2
+
+newmtl gold_groove
+Ka 0.15 0.12 0.05
+Kd 0.8 0.58 0.12
+Ks 0.9 0.81 0.45
+Ns 120
+illum 2
+
+newmtl aluminum_gold
+Ka 0.15 0.12 0.05
+Kd 0.62 0.5 0.22
+Ks 0.7 0.63 0.35
+Ns 120
+illum 2
+
+newmtl aluminum_dark
+Ka 0.15 0.12 0.05
+Kd 0.45 0.36 0.14
+Ks 0.6 0.54 0.3
+Ns 120
+illum 2
+
+newmtl engrave
+Ka 0.15 0.12 0.05
+Kd 0.98 0.86 0.45
+Ks 0.9 0.81 0.45
+Ns 120
+illum 2
+

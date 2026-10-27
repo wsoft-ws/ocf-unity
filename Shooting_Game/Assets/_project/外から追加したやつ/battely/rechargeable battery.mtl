@@ -1,0 +1,33 @@
+# Blender 5.2.2 LTS MTL File: 'rechargeable battery.blend'
+# www.blender.org
+
+newmtl rechargeable_battery
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+Pm 0.000000
+Ps 0.000000
+Pc 0.000000
+Pcr 0.030000
+aniso 0.000000
+anisor 0.000000
+map_Kd Diff2.png
+map_Pr Rough2.png
+map_Bump -bm 3.400000 Normal3.png
+
+newmtl the_handle_of_the_drawer
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.450000
+d 1.000000
+illum 2
+Pm 0.000000
+Ps 0.000000
+Pc 0.000000
+Pcr 0.030000
+aniso 0.000000
+anisor 0.000000
+map_Kd Без имени.014.png
+map_Pr Без имени.015.png

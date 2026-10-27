@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
@@ -8,6 +9,17 @@ public class Boss : Enemy
         Camera1RightToLeft = 0,
         Camera1LeftFollow = 1,
         Camera2CenterFollow = 2
+    }
+
+    [System.Serializable]
+    public class DefeatedSpawnEntry
+    {
+        [Tooltip("撃破時に生成するプレハブ")]
+        public GameObject prefab;
+
+        [Tooltip("このプレハブを生成する数")]
+        [Min(0)]
+        public int count = 1;
     }
 
     [Header("参照")]
@@ -82,9 +94,17 @@ public class Boss : Enemy
     [SerializeField, Min(0)] private int defeatBonusScore = 1000;
 
     [Header("撃破時の生成設定")]
-    [SerializeField] private GameObject defeatedSpawnPrefab;
-    [SerializeField, Min(0)] private int defeatedSpawnCount = 1;
+    [Tooltip("生成するプレハブと、それぞれの生成数")]
+    [SerializeField] private List<DefeatedSpawnEntry> defeatedSpawnEntries =
+        new List<DefeatedSpawnEntry>();
+
+    [Tooltip("生成位置をBoss中心からランダムにずらす最大距離")]
     [SerializeField, Min(0f)] private float defeatedSpawnRadius;
+
+    [Tooltip("生成されたプレハブへ与える最大速度。速度は0からこの値までの範囲でランダムに決まります。")]
+    [SerializeField, Min(0f)] private float defeatedSpawnMaximumSpeed = 10f;
+
+    [Tooltip("生成されたプレハブの親。未設定ならシーン直下に生成します。")]
     [SerializeField] private Transform defeatedSpawnParent;
 
     private Rigidbody cachedRigidbody;
@@ -215,7 +235,6 @@ public class Boss : Enemy
             Mathf.Infinity,
             Time.fixedDeltaTime);
 
-        // SmoothDamp後の位置も対象カメラの画面内へ制限する。
         nextPosition = ClampWorldPositionToCameraViewport(
             targetCamera,
             nextPosition);
@@ -238,7 +257,6 @@ public class Boss : Enemy
                 float progress = Mathf.Clamp01(
                     wave4ElapsedTime / Mathf.Max(0.01f, route1Duration));
 
-                // 始点と終点で急に速度が変化しない補間。
                 float smoothProgress = progress * progress * (3f - 2f * progress);
 
                 viewportPosition = new Vector2(
@@ -342,7 +360,6 @@ public class Boss : Enemy
         Vector3 viewportPosition =
             targetCamera.WorldToViewportPoint(worldPosition);
 
-        // カメラ背面やNear/Far外へ出た場合も、安全な正面距離へ戻す。
         float minimumDistance =
             targetCamera.nearClipPlane + clipPlaneMargin;
 
@@ -436,20 +453,95 @@ public class Boss : Enemy
 
     private void SpawnDefeatedPrefabs()
     {
-        if (defeatedSpawnPrefab == null || defeatedSpawnCount <= 0)
+        if (defeatedSpawnEntries == null || defeatedSpawnEntries.Count == 0)
             return;
 
-        for (int i = 0; i < defeatedSpawnCount; i++)
-        {
-            Vector3 randomOffset =
-                Random.insideUnitSphere * defeatedSpawnRadius;
+        Vector3 spawnCenter = GetSpawnCenter();
+        float maximumSpeed = Mathf.Max(0f, defeatedSpawnMaximumSpeed);
+        float maximumRadius = Mathf.Max(0f, defeatedSpawnRadius);
 
-            Instantiate(
-                defeatedSpawnPrefab,
-                transform.position + randomOffset,
-                Quaternion.identity,
-                defeatedSpawnParent);
+        foreach (DefeatedSpawnEntry entry in defeatedSpawnEntries)
+        {
+            if (entry == null || entry.prefab == null || entry.count <= 0)
+                continue;
+
+            for (int i = 0; i < entry.count; i++)
+            {
+                Vector3 direction = Random.onUnitSphere;
+                float spawnDistance = Random.Range(0f, maximumRadius);
+                Vector3 spawnPosition = spawnCenter + direction * spawnDistance;
+
+                GameObject spawnedObject = Instantiate(
+                    entry.prefab,
+                    spawnPosition,
+                    Random.rotation,
+                    defeatedSpawnParent);
+
+                float speed = Random.Range(0f, maximumSpeed);
+                ApplySpawnVelocity(spawnedObject, direction * speed);
+            }
         }
+    }
+
+    private Vector3 GetSpawnCenter()
+    {
+        Collider[] colliders = GetComponentsInChildren<Collider>(false);
+
+        if (colliders == null || colliders.Length == 0)
+            return transform.position;
+
+        bool hasValidBounds = false;
+        Bounds combinedBounds = default;
+
+        foreach (Collider targetCollider in colliders)
+        {
+            if (targetCollider == null ||
+                !targetCollider.enabled ||
+                !targetCollider.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            if (!hasValidBounds)
+            {
+                combinedBounds = targetCollider.bounds;
+                hasValidBounds = true;
+            }
+            else
+            {
+                combinedBounds.Encapsulate(targetCollider.bounds);
+            }
+        }
+
+        return hasValidBounds
+            ? combinedBounds.center
+            : transform.position;
+    }
+
+    private void ApplySpawnVelocity(
+        GameObject spawnedObject,
+        Vector3 velocity)
+    {
+        if (spawnedObject == null)
+            return;
+
+        Rigidbody targetRigidbody = spawnedObject.GetComponent<Rigidbody>();
+
+        if (targetRigidbody == null)
+            targetRigidbody = spawnedObject.GetComponentInChildren<Rigidbody>();
+
+        if (targetRigidbody == null)
+        {
+            Debug.LogWarning(
+                $"生成したプレハブ『{spawnedObject.name}』にRigidbodyがないため、初速度を設定できません。",
+                spawnedObject);
+            return;
+        }
+
+        if (targetRigidbody.isKinematic)
+            targetRigidbody.isKinematic = false;
+
+        targetRigidbody.linearVelocity = velocity;
     }
 
     protected override void OnValidate()
@@ -465,17 +557,29 @@ public class Boss : Enemy
         waitingVerticalFrequency = Mathf.Max(0f, waitingVerticalFrequency);
         damageScoreMultiplier = Mathf.Max(0, damageScoreMultiplier);
         defeatBonusScore = Mathf.Max(0, defeatBonusScore);
-        defeatedSpawnCount = Mathf.Max(0, defeatedSpawnCount);
         defeatedSpawnRadius = Mathf.Max(0f, defeatedSpawnRadius);
+        defeatedSpawnMaximumSpeed = Mathf.Max(0f, defeatedSpawnMaximumSpeed);
 
-        minimumAngularVelocity = new Vector3(
+        Vector3 validatedMinimumAngularVelocity = new Vector3(
             Mathf.Min(minimumAngularVelocity.x, maximumAngularVelocity.x),
             Mathf.Min(minimumAngularVelocity.y, maximumAngularVelocity.y),
             Mathf.Min(minimumAngularVelocity.z, maximumAngularVelocity.z));
 
-        maximumAngularVelocity = new Vector3(
+        Vector3 validatedMaximumAngularVelocity = new Vector3(
             Mathf.Max(minimumAngularVelocity.x, maximumAngularVelocity.x),
             Mathf.Max(minimumAngularVelocity.y, maximumAngularVelocity.y),
             Mathf.Max(minimumAngularVelocity.z, maximumAngularVelocity.z));
+
+        minimumAngularVelocity = validatedMinimumAngularVelocity;
+        maximumAngularVelocity = validatedMaximumAngularVelocity;
+
+        if (defeatedSpawnEntries != null)
+        {
+            foreach (DefeatedSpawnEntry entry in defeatedSpawnEntries)
+            {
+                if (entry != null)
+                    entry.count = Mathf.Max(0, entry.count);
+            }
+        }
     }
 }

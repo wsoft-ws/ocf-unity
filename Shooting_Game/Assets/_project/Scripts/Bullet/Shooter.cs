@@ -3,32 +3,38 @@ using UnityEngine.InputSystem;
 
 public class Shooter : MonoBehaviour
 {
-    private const int BuffCount = 4;
-
-    private const int AttackPowerBuffIndex = 0;
-    private const int FireRateBuffIndex = 1;
-    private const int PiercingBulletBuffIndex = 2;
-    private const int ScatterBulletBuffIndex = 3;
-
     private const float AttackPowerMultiplier = 1.5f;
 
     [Header("参照")]
     [SerializeField] private GameManager gameManager;
     [SerializeField] private Camera shooterCamera;
     [SerializeField] private Bullet bulletPrefab;
-    [SerializeField] private Bullet2 markingBulletPrefab;
 
     [Header("特殊弾プレハブ")]
-    [Tooltip("貫通弾バフ発動中に、一定確率で発射される弾")]
-    [SerializeField] private Bullet piercingBulletPrefab;
+    [Tooltip("外部IDが1のときに発射する分裂元弾。Bullet4を設定してください。")]
+    [SerializeField] private Bullet splitBulletSourcePrefab;
 
-    [Tooltip("飛散弾バフ発動中に発射される弾")]
-    [SerializeField] private Bullet scatterBulletPrefab;
+    [Tooltip("外部IDが2のときに発射する弾")]
+    [SerializeField] private Bullet mode2BulletPrefab;
 
-    [Header("貫通弾設定")]
-    [Tooltip("貫通弾が発射される確率。0.2なら20%")]
-    [SerializeField, Range(0f, 1f)]
-    private float piercingBulletProbability = 0.2f;
+    [Tooltip("外部IDが3のときに発射するホーミング弾。HBulletを設定してください。")]
+    [SerializeField] private Bullet homingBulletPrefab;
+
+    [Tooltip("ホーミング弾の速度を割る定数。2なら通常速度の1/2になります。")]
+    [SerializeField, Min(0.0001f)] private float homingBulletSpeedDivisor = 2f;
+
+    [Header("外部値による発射変更")]
+    [Tooltip("外部から受信した値を保存します。-1なら通常処理です。")]
+    [SerializeField] private int externalEffectMode = -1;
+
+    [Tooltip("外部値が0のときに適用するダメージ倍率")]
+    [SerializeField, Min(0f)] private float mode0DamageMultiplier = 2f;
+
+    [Tooltip("外部値が1のときに適用するダメージ倍率")]
+    [SerializeField, Min(0f)] private float mode1DamageMultiplier = 0.5f;
+
+    [Tooltip("外部値が2のとき、通常のクールダウン加算値に掛ける倍率。1/3ならクールダウン時間が1/3になります。")]
+    [SerializeField, Min(0f)] private float mode2CooldownMultiplier = 1f / 3f;
 
     [Header("プレイヤー")]
     [Tooltip("プレイヤーA=0、B=1、C=2")]
@@ -38,8 +44,20 @@ public class Shooter : MonoBehaviour
     [SerializeField, Min(0f)] private float bulletSpeed = 30f;
     [SerializeField] private Vector3 spawnOffset = Vector3.down;
 
-    [Header("マーキング弾")]
-    [SerializeField, Min(0f)] private float markingBulletSpeed = 30f;
+    [Header("発射音")]
+    [Tooltip("弾を発射するたびに再生する効果音")]
+    [SerializeField] private AudioClip shotSound;
+
+    [Tooltip("発射音の再生に使用するAudioSource。未設定の場合はShooterに自動追加します。")]
+    [SerializeField] private AudioSource shotAudioSource;
+
+    [SerializeField, Range(0f, 1f)] private float shotSoundVolume = 1f;
+
+    [Tooltip("この距離以内では最大音量で聞こえます。")]
+    [SerializeField, Min(0f)] private float shotSoundMinimumDistance = 1f;
+
+    [Tooltip("この距離以上では聞こえなくなります。")]
+    [SerializeField, Min(0.01f)] private float shotSoundMaximumDistance = 100f;
 
     [Header("発射間隔カウント")]
     [Tooltip("1秒間に減少するカウント数")]
@@ -50,31 +68,33 @@ public class Shooter : MonoBehaviour
     [SerializeField, Min(0f)]
     private float addedCountPattern1 = 1f;
 
-    [Tooltip("発射速度上昇バフ中に1発撃つと加算されるカウント")]
-    [SerializeField, Min(0f)]
-    private float addedCountPattern2 = 0.5f;
-
     [Header("現在の発射待ち状態")]
     [SerializeField, Min(0f)] private float currentShotCount;
 
-    [Header("バフ残り時間")]
-    [Tooltip("0=攻撃力上昇、1=発射速度上昇、2=貫通弾、3=飛散弾")]
-    [SerializeField]
-    private float[] buffRemainingTimes = new float[BuffCount];
 
-    private Vector3 previousParentPosition;
-    private Vector3 parentVelocity;
-    private bool hasPreviousPosition;
-
+    public int PlayerIndex => playerIndex;
     public float CurrentShotCount => currentShotCount;
     public bool CanFire => currentShotCount <= 0f;
-    public float[] BuffRemainingTimes => buffRemainingTimes;
-    public bool IsAttackPowerBuffActive => IsBuffActive(AttackPowerBuffIndex);
-    public bool IsFireRateBuffActive => IsBuffActive(FireRateBuffIndex);
-    public bool IsPiercingBulletBuffActive => IsBuffActive(PiercingBulletBuffIndex);
-    public bool IsScatterBulletBuffActive => IsBuffActive(ScatterBulletBuffIndex);
-    public float CurrentAttackPowerMultiplier =>
-        IsAttackPowerBuffActive ? AttackPowerMultiplier : 1f;
+    public int ExternalEffectMode => externalEffectMode;
+
+    /// <summary>
+    /// 後から実装する外部通信処理は、受信した数値をこのメソッドへ渡します。
+    /// -1または0～3以外の値では通常発射になります。
+    /// </summary>
+    public void SetExternalEffectMode(int value)
+    {
+        externalEffectMode = value;
+    }
+
+    public bool SetExternalPlayerId(int externalId)
+    {
+        int convertedIndex = externalId - 1;
+        if (convertedIndex < 0 || convertedIndex > 2)
+            return false;
+
+        playerIndex = convertedIndex;
+        return true;
+    }
 
     private void Awake()
     {
@@ -84,25 +104,12 @@ public class Shooter : MonoBehaviour
         if (shooterCamera == null)
             shooterCamera = GetComponentInChildren<Camera>();
 
-        EnsureBuffArray();
-
-        if (gameManager != null && gameManager.CameraParent != null)
-        {
-            previousParentPosition = gameManager.CameraParent.position;
-            hasPreviousPosition = true;
-        }
-    }
-
-    private void OnValidate()
-    {
-        EnsureBuffArray();
+        SetupShotAudioSource();
     }
 
     private void Update()
     {
-        UpdateParentVelocity();
         UpdateShotCount();
-        UpdateBuffTimes();
 
         if (gameManager == null ||
             !gameManager.CanShoot ||
@@ -120,56 +127,6 @@ public class Shooter : MonoBehaviour
             return;
         }
 
-        if (Keyboard.current != null &&
-            (Keyboard.current.enterKey.wasPressedThisFrame ||
-             Keyboard.current.numpadEnterKey.wasPressedThisFrame))
-        {
-            ShootMarkingBullet();
-        }
-    }
-
-    private void EnsureBuffArray()
-    {
-        if (buffRemainingTimes != null &&
-            buffRemainingTimes.Length == BuffCount)
-        {
-            return;
-        }
-
-        float[] newBuffRemainingTimes = new float[BuffCount];
-
-        if (buffRemainingTimes != null)
-        {
-            int copyCount = Mathf.Min(
-                buffRemainingTimes.Length,
-                newBuffRemainingTimes.Length);
-
-            for (int i = 0; i < copyCount; i++)
-            {
-                newBuffRemainingTimes[i] =
-                    Mathf.Max(0f, buffRemainingTimes[i]);
-            }
-        }
-
-        buffRemainingTimes = newBuffRemainingTimes;
-    }
-
-    private void UpdateBuffTimes()
-    {
-        EnsureBuffArray();
-
-        for (int i = 0; i < buffRemainingTimes.Length; i++)
-        {
-            if (buffRemainingTimes[i] <= 0f)
-            {
-                buffRemainingTimes[i] = 0f;
-                continue;
-            }
-
-            buffRemainingTimes[i] = Mathf.Max(
-                0f,
-                buffRemainingTimes[i] - Time.deltaTime);
-        }
     }
 
     private void UpdateShotCount()
@@ -187,88 +144,12 @@ public class Shooter : MonoBehaviour
 
     private void AddShotCount()
     {
-        float addedCount = IsFireRateBuffActive
-            ? addedCountPattern2
-            : addedCountPattern1;
+        float addedCount = addedCountPattern1;
+
+        if (externalEffectMode == 2)
+            addedCount *= Mathf.Max(0f, mode2CooldownMultiplier);
 
         currentShotCount += Mathf.Max(0f, addedCount);
-    }
-
-    public void AddBuff(int buffIndex, float duration)
-    {
-        EnsureBuffArray();
-
-        if (buffIndex < 0 || buffIndex >= BuffCount)
-        {
-            Debug.LogWarning($"存在しないバフ番号です: {buffIndex}", this);
-            return;
-        }
-
-        duration = Mathf.Max(0f, duration);
-
-        if (buffIndex == PiercingBulletBuffIndex)
-        {
-            buffRemainingTimes[ScatterBulletBuffIndex] = 0f;
-        }
-        else if (buffIndex == ScatterBulletBuffIndex)
-        {
-            buffRemainingTimes[PiercingBulletBuffIndex] = 0f;
-        }
-
-        buffRemainingTimes[buffIndex] = duration;
-    }
-
-    public void AddBuffTime(int buffIndex, float addedDuration)
-    {
-        EnsureBuffArray();
-
-        if (buffIndex < 0 || buffIndex >= BuffCount)
-        {
-            Debug.LogWarning($"存在しないバフ番号です: {buffIndex}", this);
-            return;
-        }
-
-        float newDuration =
-            buffRemainingTimes[buffIndex] + Mathf.Max(0f, addedDuration);
-
-        AddBuff(buffIndex, newDuration);
-    }
-
-    public void RemoveBuff(int buffIndex)
-    {
-        EnsureBuffArray();
-
-        if (buffIndex < 0 || buffIndex >= BuffCount)
-            return;
-
-        buffRemainingTimes[buffIndex] = 0f;
-    }
-
-    public void RemoveAllBuffs()
-    {
-        EnsureBuffArray();
-
-        for (int i = 0; i < buffRemainingTimes.Length; i++)
-            buffRemainingTimes[i] = 0f;
-    }
-
-    public bool IsBuffActive(int buffIndex)
-    {
-        EnsureBuffArray();
-
-        return buffIndex >= 0 &&
-               buffIndex < BuffCount &&
-               buffRemainingTimes[buffIndex] > 0f;
-    }
-
-    public float GetBuffRemainingTime(int buffIndex)
-    {
-        EnsureBuffArray();
-
-        if (buffIndex < 0 || buffIndex >= BuffCount)
-            return 0f;
-
-        return buffRemainingTimes[buffIndex];
     }
 
     public void ResetShotCount()
@@ -276,99 +157,97 @@ public class Shooter : MonoBehaviour
         currentShotCount = 0f;
     }
 
-    private void UpdateParentVelocity()
-    {
-        if (gameManager == null || gameManager.CameraParent == null)
-        {
-            parentVelocity = Vector3.zero;
-            hasPreviousPosition = false;
-            return;
-        }
-
-        Vector3 currentPosition = gameManager.CameraParent.position;
-
-        if (!hasPreviousPosition || Time.deltaTime <= 0f)
-        {
-            previousParentPosition = currentPosition;
-            parentVelocity = Vector3.zero;
-            hasPreviousPosition = true;
-            return;
-        }
-
-        parentVelocity =
-            (currentPosition - previousParentPosition) / Time.deltaTime;
-        previousParentPosition = currentPosition;
-    }
-
     private void ShootNormalBullet()
     {
         Bullet selectedPrefab = SelectNormalBulletPrefab();
-
-        if (selectedPrefab == null)
-            return;
+        if (selectedPrefab == null) return;
 
         Ray ray = shooterCamera.ScreenPointToRay(
             Mouse.current.position.ReadValue());
         Vector3 direction = ray.direction.normalized;
+
+        float damageMultiplier = 1f;
+        if (externalEffectMode == 0)
+            damageMultiplier = Mathf.Max(0f, mode0DamageMultiplier);
+        else if (externalEffectMode == 1)
+            damageMultiplier = Mathf.Max(0f, mode1DamageMultiplier);
 
         Bullet bullet = Instantiate(
             selectedPrefab,
             shooterCamera.transform.position + spawnOffset,
             Quaternion.LookRotation(direction));
 
-        bullet.Initialize(gameManager, playerIndex);
-        bullet.SendMessage(
-            "SetDamageMultiplier",
-            CurrentAttackPowerMultiplier,
-            SendMessageOptions.DontRequireReceiver);
+        bullet.Initialize(gameManager, playerIndex, this);
+        bullet.SetDamageMultiplier(damageMultiplier);
+
+        if (bullet is Bullet4 splitSourceBullet)
+        {
+            splitSourceBullet.SetSplitVelocitySettings(
+                bulletSpeed,
+                Vector3.zero);
+        }
+
+        float selectedBulletSpeed = bulletSpeed;
+        if (externalEffectMode == 3)
+        {
+            selectedBulletSpeed =
+                bulletSpeed / Mathf.Max(0.0001f, homingBulletSpeedDivisor);
+        }
 
         SetBulletVelocity(
             bullet.GetComponent<Rigidbody>(),
             direction,
-            bulletSpeed);
+            selectedBulletSpeed);
 
+        PlayShotSound();
         AddShotCount();
     }
 
     private Bullet SelectNormalBulletPrefab()
     {
-        if (IsScatterBulletBuffActive && scatterBulletPrefab != null)
-            return scatterBulletPrefab;
+        if (externalEffectMode == 1 && splitBulletSourcePrefab != null)
+            return splitBulletSourcePrefab;
 
-        if (IsPiercingBulletBuffActive &&
-            piercingBulletPrefab != null &&
-            Random.value < piercingBulletProbability)
-        {
-            return piercingBulletPrefab;
-        }
+        if (externalEffectMode == 2 && mode2BulletPrefab != null)
+            return mode2BulletPrefab;
+
+        if (externalEffectMode == 3 && homingBulletPrefab != null)
+            return homingBulletPrefab;
 
         return bulletPrefab;
     }
 
-    private void ShootMarkingBullet()
+    private void SetupShotAudioSource()
     {
-        if (markingBulletPrefab == null)
+        if (shotAudioSource == null)
+        {
+            shotAudioSource = GetComponent<AudioSource>();
+
+            if (shotAudioSource == null)
+                shotAudioSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        shotAudioSource.playOnAwake = false;
+        shotAudioSource.loop = false;
+
+        // 完全な3D音響。AudioListenerとの距離に応じて音量が減衰する。
+        shotAudioSource.spatialBlend = 1f;
+        shotAudioSource.rolloffMode = AudioRolloffMode.Logarithmic;
+        shotAudioSource.minDistance = Mathf.Max(0f, shotSoundMinimumDistance);
+        shotAudioSource.maxDistance = Mathf.Max(
+            shotAudioSource.minDistance + 0.01f,
+            shotSoundMaximumDistance);
+    }
+
+    private void PlayShotSound()
+    {
+        if (shotSound == null)
             return;
 
-        Vector2 screenPosition = Mouse.current != null
-            ? Mouse.current.position.ReadValue()
-            : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+        SetupShotAudioSource();
 
-        Ray ray = shooterCamera.ScreenPointToRay(screenPosition);
-        Vector3 direction = ray.direction.normalized;
-
-        Bullet2 bullet = Instantiate(
-            markingBulletPrefab,
-            shooterCamera.transform.position + spawnOffset,
-            Quaternion.LookRotation(direction));
-
-        bullet.Initialize(gameManager, playerIndex);
-        SetBulletVelocity(
-            bullet.GetComponent<Rigidbody>(),
-            direction,
-            markingBulletSpeed);
-
-        AddShotCount();
+        if (shotAudioSource != null)
+            shotAudioSource.PlayOneShot(shotSound, shotSoundVolume);
     }
 
     private void SetBulletVelocity(
@@ -379,7 +258,8 @@ public class Shooter : MonoBehaviour
         if (body == null)
             return;
 
-        Vector3 velocity = direction * speed + parentVelocity;
+        // カメラ親オブジェクトの移動速度は加算せず、弾自身の発射速度だけを設定する。
+        Vector3 velocity = direction * speed;
 
         Bullet bullet = body.GetComponent<Bullet>();
         if (bullet != null)
@@ -387,4 +267,20 @@ public class Shooter : MonoBehaviour
         else
             body.linearVelocity = velocity;
     }
+    private void OnValidate()
+    {
+        mode0DamageMultiplier = Mathf.Max(0f, mode0DamageMultiplier);
+        mode1DamageMultiplier = Mathf.Max(0f, mode1DamageMultiplier);
+        mode2CooldownMultiplier = Mathf.Max(0f, mode2CooldownMultiplier);
+        homingBulletSpeedDivisor = Mathf.Max(0.0001f, homingBulletSpeedDivisor);
+        shotSoundVolume = Mathf.Clamp01(shotSoundVolume);
+        shotSoundMinimumDistance = Mathf.Max(0f, shotSoundMinimumDistance);
+        shotSoundMaximumDistance = Mathf.Max(
+            shotSoundMinimumDistance + 0.01f,
+            shotSoundMaximumDistance);
+
+        if (shotAudioSource != null)
+            SetupShotAudioSource();
+    }
+
 }

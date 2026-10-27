@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &8617747369960403901
+--- !u!1 &2529820532430980953
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,12 +8,12 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5892684735546740153}
-  - component: {fileID: 7426753184802419176}
-  - component: {fileID: 3396998258259772210}
-  - component: {fileID: 1750643620346970760}
-  - component: {fileID: 902721281627665851}
-  - component: {fileID: 1530903802622243133}
+  - component: {fileID: 6011107684436368190}
+  - component: {fileID: 4883273657903541162}
+  - component: {fileID: 7407699215146578556}
+  - component: {fileID: 2638473035720623037}
+  - component: {fileID: 2786141646620428331}
+  - component: {fileID: 6883645160242828198}
   m_Layer: 0
   m_Name: Bullet2
   m_TagString: Untagged
@@ -21,36 +21,36 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5892684735546740153
+--- !u!4 &6011107684436368190
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8617747369960403901}
+  m_GameObject: {fileID: 2529820532430980953}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.00617, y: 0.45933, z: -0.19746}
-  m_LocalScale: {x: 0.3, y: 0.3, z: 0.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &7426753184802419176
+--- !u!33 &4883273657903541162
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8617747369960403901}
+  m_GameObject: {fileID: 2529820532430980953}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &3396998258259772210
+--- !u!23 &7407699215146578556
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8617747369960403901}
+  m_GameObject: {fileID: 2529820532430980953}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -69,7 +69,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 829406790284b462a8c5fc621b5b1d29, type: 2}
+  - {fileID: 2100000, guid: 0da3db3c9401b467a8022589e4129c70, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -93,13 +93,13 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!135 &1750643620346970760
+--- !u!135 &2638473035720623037
 SphereCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8617747369960403901}
+  m_GameObject: {fileID: 2529820532430980953}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -114,15 +114,15 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
---- !u!54 &902721281627665851
+--- !u!54 &2786141646620428331
 Rigidbody:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8617747369960403901}
+  m_GameObject: {fileID: 2529820532430980953}
   serializedVersion: 5
-  m_Mass: 0.00001
+  m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -141,15 +141,16 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &1530903802622243133
+--- !u!114 &6883645160242828198
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8617747369960403901}
+  m_GameObject: {fileID: 2529820532430980953}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b5e0b112db11440d78064bb8e0fb6cc4, type: 3}
+  m_Script: {fileID: 11500000, guid: fd0c359facb894657ac97a153d56b917, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bullet2
+  m_EditorClassIdentifier: Assembly-CSharp::Bullet
+  damage: 50

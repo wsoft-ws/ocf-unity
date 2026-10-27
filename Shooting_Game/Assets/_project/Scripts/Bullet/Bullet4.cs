@@ -4,25 +4,40 @@ using UnityEngine;
 public class Bullet4 : Bullet
 {
     [Header("着弾時の分裂設定")]
-    [Tooltip("着弾時に生成するBullet4の数")]
+    [Tooltip("着弾地点に生成する分裂弾のプレハブ")]
+    [SerializeField] private SplitBullet splitBulletPrefab;
+
+    [Tooltip("着弾時に生成する分裂弾の数")]
     [SerializeField, Min(0)] private int splitBulletCount = 2;
 
-    [Tooltip("分裂後の弾の速度。0の場合は着弾直前の速度を使用する")]
-    [SerializeField, Min(0f)] private float splitBulletSpeed = 20f;
-
-    [Tooltip("分裂できる世代数。1なら最初の弾だけが分裂し、生成された弾は分裂しない")]
-    [SerializeField, Min(0)] private int maxSplitGeneration = 1;
-
-    [Tooltip("生成直後に同じ敵へ接触しにくくするための生成位置のずらし幅")]
+    [Tooltip("生成直後に元の敵や壁へ重なりにくくするためのずらし幅")]
     [SerializeField, Min(0f)] private float spawnOffset = 0.2f;
 
     private Rigidbody cachedRigidbody;
-    private int currentSplitGeneration;
     private bool hasImpacted;
+
+    // 衝突による減速後のRigidbody速度を参照せず、
+    // 発射時にShooterから渡された値を分裂弾用に保持する。
+    private float splitBulletTravelSpeed;
+    private Vector3 inheritedParentVelocity;
+    private bool hasSplitVelocitySettings;
 
     private void Awake()
     {
         cachedRigidbody = GetComponent<Rigidbody>();
+    }
+
+    /// <summary>
+    /// Shooterから、分裂弾自体の基準速度と発射時のカメラ親速度を保存する。
+    /// 分裂時の速度は「ランダム方向 × 基準速度 + カメラ親速度」となる。
+    /// </summary>
+    public void SetSplitVelocitySettings(
+        float travelSpeed,
+        Vector3 parentVelocity)
+    {
+        splitBulletTravelSpeed = Mathf.Max(0f, travelSpeed);
+        inheritedParentVelocity = parentVelocity;
+        hasSplitVelocitySettings = true;
     }
 
     public override void HitEnemy(Enemy enemy)
@@ -32,60 +47,68 @@ public class Bullet4 : Bullet
 
         hasImpacted = true;
 
-        Vector3 inheritedVelocity = cachedRigidbody != null
-            ? cachedRigidbody.linearVelocity
+        // Shooterから設定されていない場合だけ現在速度を代替値として使用する。
+        // 通常はSetSplitVelocitySettingsで保存した基準速度を使用するため、
+        // 衝突応答による減速の影響を受けない。
+        float travelSpeed = hasSplitVelocitySettings
+            ? splitBulletTravelSpeed
+            : cachedRigidbody != null
+                ? cachedRigidbody.linearVelocity.magnitude
+                : 0f;
+
+        Vector3 parentVelocity = hasSplitVelocitySettings
+            ? inheritedParentVelocity
             : Vector3.zero;
 
+        Vector3 impactPosition = transform.position;
+
         enemy.ReceiveDamage(Damage, this);
-
-        if (currentSplitGeneration < maxSplitGeneration)
-            SpawnSplitBullets(inheritedVelocity);
-
+        SpawnSplitBullets(
+            impactPosition,
+            travelSpeed,
+            parentVelocity);
         DestroyBullet();
     }
 
-    private void SpawnSplitBullets(Vector3 inheritedVelocity)
+    private void SpawnSplitBullets(
+        Vector3 impactPosition,
+        float travelSpeed,
+        Vector3 parentVelocity)
     {
-        float speed = splitBulletSpeed > 0f
-            ? splitBulletSpeed
-            : inheritedVelocity.magnitude;
+        if (splitBulletPrefab == null || splitBulletCount <= 0)
+            return;
 
         for (int i = 0; i < splitBulletCount; i++)
         {
-            Vector3 randomDirection = Random.onUnitSphere.normalized;
+            Vector3 direction = Random.onUnitSphere;
+
+            if (direction.sqrMagnitude <= Mathf.Epsilon)
+                direction = Vector3.forward;
+
+            direction.Normalize();
+
             Vector3 spawnPosition =
-                transform.position + randomDirection * spawnOffset;
+                impactPosition + direction * spawnOffset;
 
-            Bullet4 splitBullet = Instantiate(
-                this,
+            SplitBullet splitBullet = Instantiate(
+                splitBulletPrefab,
                 spawnPosition,
-                Quaternion.LookRotation(randomDirection));
+                Quaternion.LookRotation(direction));
 
-            splitBullet.PrepareAsSplitBullet(
+            Vector3 splitVelocity =
+                direction * travelSpeed + parentVelocity;
+
+            splitBullet.InitializeSplitBullet(
                 GameManager,
                 OwnerPlayerIndex,
-                currentSplitGeneration + 1,
-                randomDirection * speed);
+                OwnerShooter,
+                splitVelocity);
         }
-    }
-
-    private void PrepareAsSplitBullet(
-        GameManager manager,
-        int playerIndex,
-        int generation,
-        Vector3 velocity)
-    {
-        currentSplitGeneration = generation;
-        hasImpacted = false;
-        Initialize(manager, playerIndex);
-        SetTravelVelocity(velocity);
     }
 
     private void OnValidate()
     {
         splitBulletCount = Mathf.Max(0, splitBulletCount);
-        splitBulletSpeed = Mathf.Max(0f, splitBulletSpeed);
-        maxSplitGeneration = Mathf.Max(0, maxSplitGeneration);
         spawnOffset = Mathf.Max(0f, spawnOffset);
     }
 }

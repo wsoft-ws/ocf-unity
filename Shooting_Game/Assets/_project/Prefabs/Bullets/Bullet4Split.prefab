@@ -153,9 +153,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 710dde8597e614432b2aaa121990608d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SplitBullet
-  damage: 1
-  buffDurations:
-  - 10
-  - 10
-  - 10
-  - 10
+  damage: 10
+  impactEffectPrefab: {fileID: 7699091435157347276, guid: 73d821907c3414d3abe94d411a088434, type: 3}
+  impactEffectsParent: {fileID: 0}
+  lifetimeFrames: 1000
+  remainingLifetimeFrames: 0

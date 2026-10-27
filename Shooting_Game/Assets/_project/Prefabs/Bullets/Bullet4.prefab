@@ -154,6 +154,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Bullet4
   damage: 50
+  impactEffectPrefab: {fileID: 4481293852238600053, guid: 18c0b9e720df941c399846fee0976bb8, type: 3}
+  impactEffectsParent: {fileID: 0}
+  lifetimeFrames: 1000
+  remainingLifetimeFrames: 0
   splitBulletPrefab: {fileID: 3100451904835832284, guid: 7dd193af33f5444148b5ecca787ca782, type: 3}
   splitBulletCount: 50
   spawnOffset: 0.2

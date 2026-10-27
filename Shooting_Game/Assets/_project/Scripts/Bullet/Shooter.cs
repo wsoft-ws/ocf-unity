@@ -3,12 +3,16 @@ using UnityEngine.InputSystem;
 
 public class Shooter : MonoBehaviour
 {
-    private const float AttackPowerMultiplier = 1.5f;
-
     [Header("参照")]
     [SerializeField] private GameManager gameManager;
     [SerializeField] private Camera shooterCamera;
     [SerializeField] private Bullet bulletPrefab;
+
+    [Tooltip("生成した弾を子オブジェクトにする親。未設定の場合はこのShooterを親にします。")]
+    [SerializeField] private Transform bulletsParent;
+
+    [Tooltip("衝突時に生成したエフェクトを格納するシーン上の親オブジェクト")]
+    [SerializeField] private Transform impactEffectsParent;
 
     [Header("特殊弾プレハブ")]
     [Tooltip("外部IDが1のときに発射する分裂元弾。Bullet4を設定してください。")]
@@ -61,16 +65,13 @@ public class Shooter : MonoBehaviour
 
     [Header("発射間隔カウント")]
     [Tooltip("1秒間に減少するカウント数")]
-    [SerializeField, Min(0.0001f)]
-    private float countDecreasePerSecond = 1f;
+    [SerializeField, Min(0.0001f)] private float countDecreasePerSecond = 1f;
 
     [Tooltip("通常時に1発撃つと加算されるカウント")]
-    [SerializeField, Min(0f)]
-    private float addedCountPattern1 = 1f;
+    [SerializeField, Min(0f)] private float addedCountPattern1 = 1f;
 
     [Header("現在の発射待ち状態")]
     [SerializeField, Min(0f)] private float currentShotCount;
-
 
     public int PlayerIndex => playerIndex;
     public float CurrentShotCount => currentShotCount;
@@ -78,8 +79,8 @@ public class Shooter : MonoBehaviour
     public int ExternalEffectMode => externalEffectMode;
 
     /// <summary>
-    /// 後から実装する外部通信処理は、受信した数値をこのメソッドへ渡します。
-    /// -1または0～3以外の値では通常発射になります。
+    /// 外部通信処理で受信した効果IDを保存します。
+    /// -1または0～3以外の値では通常弾を発射します。
     /// </summary>
     public void SetExternalEffectMode(int value)
     {
@@ -89,6 +90,7 @@ public class Shooter : MonoBehaviour
     public bool SetExternalPlayerId(int externalId)
     {
         int convertedIndex = externalId - 1;
+
         if (convertedIndex < 0 || convertedIndex > 2)
             return false;
 
@@ -103,6 +105,9 @@ public class Shooter : MonoBehaviour
 
         if (shooterCamera == null)
             shooterCamera = GetComponentInChildren<Camera>();
+
+        if (bulletsParent == null)
+            bulletsParent = transform;
 
         SetupShotAudioSource();
     }
@@ -124,9 +129,7 @@ public class Shooter : MonoBehaviour
             Mouse.current.leftButton.wasPressedThisFrame)
         {
             ShootNormalBullet();
-            return;
         }
-
     }
 
     private void UpdateShotCount()
@@ -160,13 +163,16 @@ public class Shooter : MonoBehaviour
     private void ShootNormalBullet()
     {
         Bullet selectedPrefab = SelectNormalBulletPrefab();
-        if (selectedPrefab == null) return;
+
+        if (selectedPrefab == null)
+            return;
 
         Ray ray = shooterCamera.ScreenPointToRay(
             Mouse.current.position.ReadValue());
         Vector3 direction = ray.direction.normalized;
 
         float damageMultiplier = 1f;
+
         if (externalEffectMode == 0)
             damageMultiplier = Mathf.Max(0f, mode0DamageMultiplier);
         else if (externalEffectMode == 1)
@@ -175,9 +181,11 @@ public class Shooter : MonoBehaviour
         Bullet bullet = Instantiate(
             selectedPrefab,
             shooterCamera.transform.position + spawnOffset,
-            Quaternion.LookRotation(direction));
+            Quaternion.LookRotation(direction),
+            bulletsParent);
 
         bullet.Initialize(gameManager, playerIndex, this);
+        bullet.SetImpactEffectsParent(impactEffectsParent);
         bullet.SetDamageMultiplier(damageMultiplier);
 
         if (bullet is Bullet4 splitSourceBullet)
@@ -188,10 +196,13 @@ public class Shooter : MonoBehaviour
         }
 
         float selectedBulletSpeed = bulletSpeed;
+
         if (externalEffectMode == 3)
         {
             selectedBulletSpeed =
-                bulletSpeed / Mathf.Max(0.0001f, homingBulletSpeedDivisor);
+                bulletSpeed / Mathf.Max(
+                    0.0001f,
+                    homingBulletSpeedDivisor);
         }
 
         SetBulletVelocity(
@@ -229,11 +240,11 @@ public class Shooter : MonoBehaviour
 
         shotAudioSource.playOnAwake = false;
         shotAudioSource.loop = false;
-
-        // 完全な3D音響。AudioListenerとの距離に応じて音量が減衰する。
         shotAudioSource.spatialBlend = 1f;
         shotAudioSource.rolloffMode = AudioRolloffMode.Logarithmic;
-        shotAudioSource.minDistance = Mathf.Max(0f, shotSoundMinimumDistance);
+        shotAudioSource.minDistance = Mathf.Max(
+            0f,
+            shotSoundMinimumDistance);
         shotAudioSource.maxDistance = Mathf.Max(
             shotAudioSource.minDistance + 0.01f,
             shotSoundMaximumDistance);
@@ -250,7 +261,7 @@ public class Shooter : MonoBehaviour
             shotAudioSource.PlayOneShot(shotSound, shotSoundVolume);
     }
 
-    private void SetBulletVelocity(
+    private static void SetBulletVelocity(
         Rigidbody body,
         Vector3 direction,
         float speed)
@@ -258,23 +269,33 @@ public class Shooter : MonoBehaviour
         if (body == null)
             return;
 
-        // カメラ親オブジェクトの移動速度は加算せず、弾自身の発射速度だけを設定する。
         Vector3 velocity = direction * speed;
-
         Bullet bullet = body.GetComponent<Bullet>();
+
         if (bullet != null)
             bullet.SetTravelVelocity(velocity);
         else
             body.linearVelocity = velocity;
     }
+
     private void OnValidate()
     {
         mode0DamageMultiplier = Mathf.Max(0f, mode0DamageMultiplier);
         mode1DamageMultiplier = Mathf.Max(0f, mode1DamageMultiplier);
         mode2CooldownMultiplier = Mathf.Max(0f, mode2CooldownMultiplier);
-        homingBulletSpeedDivisor = Mathf.Max(0.0001f, homingBulletSpeedDivisor);
+        homingBulletSpeedDivisor = Mathf.Max(
+            0.0001f,
+            homingBulletSpeedDivisor);
+        countDecreasePerSecond = Mathf.Max(
+            0.0001f,
+            countDecreasePerSecond);
+        addedCountPattern1 = Mathf.Max(0f, addedCountPattern1);
+        currentShotCount = Mathf.Max(0f, currentShotCount);
+        bulletSpeed = Mathf.Max(0f, bulletSpeed);
         shotSoundVolume = Mathf.Clamp01(shotSoundVolume);
-        shotSoundMinimumDistance = Mathf.Max(0f, shotSoundMinimumDistance);
+        shotSoundMinimumDistance = Mathf.Max(
+            0f,
+            shotSoundMinimumDistance);
         shotSoundMaximumDistance = Mathf.Max(
             shotSoundMinimumDistance + 0.01f,
             shotSoundMaximumDistance);
@@ -282,5 +303,4 @@ public class Shooter : MonoBehaviour
         if (shotAudioSource != null)
             SetupShotAudioSource();
     }
-
 }

@@ -7,8 +7,9 @@ public class SplitBullet : Bullet
     private Vector3 travelVelocity;
     private bool hasTravelVelocity;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         cachedRigidbody = GetComponent<Rigidbody>();
     }
 

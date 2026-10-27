@@ -3,7 +3,12 @@ guid: 6596c0de16be34afe96e5aae9ddeffd7
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: grip
+    second: {fileID: 2100000, guid: f1f1d7f4024949048a203c8e927aac1d, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

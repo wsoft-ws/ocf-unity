@@ -802,13 +802,13 @@ MonoBehaviour:
   - prefab: {fileID: 411147838133714948, guid: 63c9acb16d1724eeeb41db54b79139f5, type: 3}
     weight: 1
   - prefab: {fileID: 411147838133714948, guid: 97ce1182fc4444d3e84671fddd7733ed, type: 3}
-    weight: 2
+    weight: 3
   - prefab: {fileID: 411147838133714948, guid: 0780f81f16ed14d48a29da13dee85a0c, type: 3}
     weight: 3
   - prefab: {fileID: 411147838133714948, guid: 3ec6044c07d6248e5a2bee6d7ae48a70, type: 3}
     weight: 3
   - prefab: {fileID: 411147838133714948, guid: 3454604688cc14a24a887a93fde4bd06, type: 3}
-    weight: 2
+    weight: 3
   initialSpeedMultiplier: 0.2
   wave1:
     enemyPrefabs:

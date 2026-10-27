@@ -155,6 +155,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SplitBullet
   damage: 10
   impactEffectPrefab: {fileID: 7699091435157347276, guid: 73d821907c3414d3abe94d411a088434, type: 3}
-  impactEffectsParent: {fileID: 0}
+  impactSoundPrefab: {fileID: 8879765001267538747, guid: 15c0ba9317d674c7faa7adb78b0aaa53, type: 3}
   lifetimeFrames: 1000
   remainingLifetimeFrames: 0

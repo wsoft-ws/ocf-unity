@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 7988520830146328960}
   - component: {fileID: 3527284087916240564}
   - component: {fileID: 10581279351749760}
-  - component: {fileID: 1744420361270810345}
+  - component: {fileID: 4979759193091475270}
   m_Layer: 0
   m_Name: Bullet3
   m_TagString: Untagged
@@ -141,7 +141,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &1744420361270810345
+--- !u!114 &4979759193091475270
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -150,12 +150,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 6400289505342057845}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bd4cdfcd33c8d4e728ab4cff013df9fa, type: 3}
+  m_Script: {fileID: 11500000, guid: ac12a00f4956548e0a299ee5bcb6e405, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Bullet3
-  damage: 30
-  buffDurations:
-  - 10
-  - 10
-  - 10
-  - 10
+  m_EditorClassIdentifier: Assembly-CSharp::HBullet
+  damage: 50
+  targetEvaluationLimit: 10
+  directionCorrectionRatio: 0.1
+  directionCorrectionIncreasePerFrame: 0.003
+  maximumAcquisitionAngle: 50
+  homingStartDelayFrames: 10
+  remainingHomingStartDelayFrames: 100
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295

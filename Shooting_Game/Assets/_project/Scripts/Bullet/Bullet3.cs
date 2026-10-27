@@ -33,7 +33,6 @@ public class Bullet3 : Bullet
 
         int instanceId = enemy.GetInstanceID();
 
-        // 同じEnemy個体には、この弾から二度以上ダメージを与えない。
         if (!hitEnemyInstanceIds.Add(instanceId))
             return;
 
@@ -43,7 +42,6 @@ public class Bullet3 : Bullet
 
     private void FixedUpdate()
     {
-        // 衝突の反作用を受けても、指定された速度と軌道へ戻す。
         RestoreTravelVelocity();
     }
 

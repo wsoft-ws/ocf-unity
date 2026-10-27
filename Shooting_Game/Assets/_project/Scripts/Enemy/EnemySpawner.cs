@@ -16,26 +16,26 @@ public class EnemySpawner : MonoBehaviour
     [System.Serializable]
     private class DistanceSpawnSettings
     {
-        [Header("距離和 <= 1.5d")]
+        [Header("距離和 <= 3d")]
         [Min(0)] public int within1_5dCount = 20;
 
-        [Header("1.5d < 距離和 <= 3d")]
+        [Header("3d < 距離和 <= 6d")]
         [Min(0)] public int from1_5dTo3dCount;
 
-        [Header("3d < 距離和 <= 5d")]
+        [Header("6d < 距離和 <= 10d")]
         [Min(0)] public int from3dTo5dCount;
 
-        [Header("5d < 距離和 <= 10d")]
+        [Header("10d < 距離和 <= 20d")]
         [Min(0)] public int from5dTo10dCount = 10;
 
-        [Header("10d < 距離和 <= 20d")]
+        [Header("20d < 距離和 <= 40d")]
         [Min(0)] public int from10dTo20dCount;
     }
 
     [System.Serializable]
     private class WaveSpawnSettings
     {
-        [Header("このWAVEで生成するプレハブと重み")]
+        [Header("このWAVE固有のプレハブと重み")]
         public List<WeightedEnemyPrefab> enemyPrefabs =
             new List<WeightedEnemyPrefab>();
 
@@ -52,18 +52,19 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] private GameManager gameManager;
     [SerializeField] private Transform enemysParent;
 
+    [Header("全WAVE共通のプレハブと重み")]
+    [Tooltip("各WAVEの固有リストと合算して、設定された重みに従って抽選します。")]
+    [SerializeField] private List<WeightedEnemyPrefab> commonEnemyPrefabs =
+        new List<WeightedEnemyPrefab>();
+
     [Header("生成直後の速度倍率")]
     [SerializeField, Min(0f)] private float initialSpeedMultiplier = 0.2f;
 
     [Header("WAVE別設定")]
-    [SerializeField] private WaveSpawnSettings wave1 =
-        new WaveSpawnSettings();
-    [SerializeField] private WaveSpawnSettings wave2 =
-        new WaveSpawnSettings();
-    [SerializeField] private WaveSpawnSettings wave3 =
-        new WaveSpawnSettings();
-    [SerializeField] private WaveSpawnSettings wave4 =
-        new WaveSpawnSettings();
+    [SerializeField] private WaveSpawnSettings wave1 = new WaveSpawnSettings();
+    [SerializeField] private WaveSpawnSettings wave2 = new WaveSpawnSettings();
+    [SerializeField] private WaveSpawnSettings wave3 = new WaveSpawnSettings();
+    [SerializeField] private WaveSpawnSettings wave4 = new WaveSpawnSettings();
 
     private bool hasSpawned;
 
@@ -75,10 +76,7 @@ public class EnemySpawner : MonoBehaviour
         if (enemysParent == null)
         {
             GameObject enemysObject = GameObject.Find("Enemys");
-
-            enemysParent = enemysObject != null
-                ? enemysObject.transform
-                : transform;
+            enemysParent = enemysObject != null ? enemysObject.transform : transform;
         }
     }
 
@@ -99,18 +97,11 @@ public class EnemySpawner : MonoBehaviour
 
         // WAVE1だけは、本来の始点(0, 0)と終点(0, 50)の
         // 中点(0, 25)をスポーン範囲計算上の始点として使用する。
-        Vector3 wave1OriginalStart =
-            origin + new Vector3(0f, 0f, 0f);
-        Vector3 wave1End =
-            origin + new Vector3(0f, 0f, 50f);
-        Vector3 wave1SpawnStart =
-            Vector3.Lerp(wave1OriginalStart, wave1End, 0.5f);
+        Vector3 wave1OriginalStart = origin + new Vector3(0f, 0f, 0f);
+        Vector3 wave1End = origin + new Vector3(0f, 0f, 50f);
+        Vector3 wave1SpawnStart = Vector3.Lerp(wave1OriginalStart, wave1End, 0.5f);
 
-        SpawnWave(
-            "WAVE1",
-            wave1,
-            wave1SpawnStart,
-            wave1End);
+        SpawnWave("WAVE1", wave1, wave1SpawnStart, wave1End);
 
         SpawnWave(
             "WAVE2",
@@ -143,7 +134,7 @@ public class EnemySpawner : MonoBehaviour
         if (!HasValidPrefab(settings))
         {
             Debug.LogWarning(
-                $"{waveName}には重みが1以上の有効なEnemyプレハブがありません。",
+                $"{waveName}には、WAVE固有リストと共通リストのどちらにも重みが1以上の有効なEnemyプレハブがありません。",
                 this);
             return;
         }
@@ -154,27 +145,27 @@ public class EnemySpawner : MonoBehaviour
         SpawnDistanceBand(
             waveName, settings, counts.within1_5dCount,
             worldStart, worldEnd, d,
-            1f, 1.5f, "0_to_1.5d");
+            1f, 3f, "0_to_3d");
 
         SpawnDistanceBand(
             waveName, settings, counts.from1_5dTo3dCount,
             worldStart, worldEnd, d,
-            1.5f, 3f, "1.5d_to_3d");
+            3f, 6f, "3d_to_6d");
 
         SpawnDistanceBand(
             waveName, settings, counts.from3dTo5dCount,
             worldStart, worldEnd, d,
-            3f, 5f, "3d_to_5d");
+            6f, 10f, "6d_to_10d");
 
         SpawnDistanceBand(
             waveName, settings, counts.from5dTo10dCount,
             worldStart, worldEnd, d,
-            5f, 10f, "5d_to_10d");
+            10f, 20f, "10d_to_20d");
 
         SpawnDistanceBand(
             waveName, settings, counts.from10dTo20dCount,
             worldStart, worldEnd, d,
-            10f, 20f, "10d_to_20d");
+            20f, 40f, "20d_to_40d");
     }
 
     private void SpawnDistanceBand(
@@ -216,8 +207,7 @@ public class EnemySpawner : MonoBehaviour
                 continue;
 
             generatedCount++;
-            enemy.name =
-                $"{waveName}_{bandName}_{generatedCount}_{enemy.name}";
+            enemy.name = $"{waveName}_{bandName}_{generatedCount}_{enemy.name}";
         }
 
         Debug.Log(
@@ -280,8 +270,7 @@ public class EnemySpawner : MonoBehaviour
                 minimumDistanceSum <= routeDistance ||
                 distanceSum > minimumDistanceSum;
 
-            if (lowerBoundSatisfied &&
-                distanceSum <= maximumDistanceSum)
+            if (lowerBoundSatisfied && distanceSum <= maximumDistanceSum)
             {
                 spawnPosition = candidate;
                 return true;
@@ -319,9 +308,6 @@ public class EnemySpawner : MonoBehaviour
             Quaternion.LookRotation(direction),
             enemysParent);
 
-        // 終了時に生成元プレハブ単位で種類を判定するため記録する。
-        enemy.InitializeEnemyType(prefab);
-
         Rigidbody enemyRigidbody = enemy.GetComponent<Rigidbody>();
 
         if (enemyRigidbody != null)
@@ -336,57 +322,80 @@ public class EnemySpawner : MonoBehaviour
         return enemy;
     }
 
-    private static bool HasValidPrefab(WaveSpawnSettings settings)
+    private bool HasValidPrefab(WaveSpawnSettings settings)
     {
-        if (settings.enemyPrefabs == null ||
-            settings.enemyPrefabs.Count == 0)
-        {
-            return false;
-        }
+        return HasValidPrefabInList(settings.enemyPrefabs) ||
+               HasValidPrefabInList(commonEnemyPrefabs);
+    }
 
-        foreach (WeightedEnemyPrefab entry in settings.enemyPrefabs)
+    private static bool HasValidPrefabInList(
+        List<WeightedEnemyPrefab> prefabs)
+    {
+        if (prefabs == null)
+            return false;
+
+        foreach (WeightedEnemyPrefab entry in prefabs)
         {
-            if (entry != null &&
-                entry.Prefab != null &&
-                entry.Weight > 0)
-            {
+            if (IsValidEntry(entry))
                 return true;
-            }
         }
 
         return false;
     }
 
-    private static Enemy GetRandomPrefabByWeight(
+    private Enemy GetRandomPrefabByWeight(
         WaveSpawnSettings settings)
     {
-        int totalWeight = 0;
-
-        foreach (WeightedEnemyPrefab entry in settings.enemyPrefabs)
-        {
-            if (entry == null ||
-                entry.Prefab == null ||
-                entry.Weight <= 0)
-            {
-                continue;
-            }
-
-            totalWeight += entry.Weight;
-        }
+        // WAVE固有リストと全WAVE共通リストの重みを合算する。
+        int totalWeight = GetTotalWeight(settings.enemyPrefabs) +
+                          GetTotalWeight(commonEnemyPrefabs);
 
         if (totalWeight <= 0)
             return null;
 
         int randomValue = Random.Range(0, totalWeight);
 
-        foreach (WeightedEnemyPrefab entry in settings.enemyPrefabs)
+        // 両リストを1本の連続した重み付きリストとして抽選する。
+        Enemy selectedPrefab = TrySelectPrefab(
+            settings.enemyPrefabs,
+            ref randomValue);
+
+        if (selectedPrefab != null)
+            return selectedPrefab;
+
+        return TrySelectPrefab(
+            commonEnemyPrefabs,
+            ref randomValue);
+    }
+
+    private static int GetTotalWeight(
+        List<WeightedEnemyPrefab> prefabs)
+    {
+        if (prefabs == null)
+            return 0;
+
+        int totalWeight = 0;
+
+        foreach (WeightedEnemyPrefab entry in prefabs)
         {
-            if (entry == null ||
-                entry.Prefab == null ||
-                entry.Weight <= 0)
-            {
+            if (IsValidEntry(entry))
+                totalWeight += entry.Weight;
+        }
+
+        return totalWeight;
+    }
+
+    private static Enemy TrySelectPrefab(
+        List<WeightedEnemyPrefab> prefabs,
+        ref int randomValue)
+    {
+        if (prefabs == null)
+            return null;
+
+        foreach (WeightedEnemyPrefab entry in prefabs)
+        {
+            if (!IsValidEntry(entry))
                 continue;
-            }
 
             if (randomValue < entry.Weight)
                 return entry.Prefab;
@@ -395,5 +404,13 @@ public class EnemySpawner : MonoBehaviour
         }
 
         return null;
+    }
+
+    private static bool IsValidEntry(
+        WeightedEnemyPrefab entry)
+    {
+        return entry != null &&
+               entry.Prefab != null &&
+               entry.Weight > 0;
     }
 }

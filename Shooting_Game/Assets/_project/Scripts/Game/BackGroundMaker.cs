@@ -6,23 +6,44 @@ public class BackGroundMaker : MonoBehaviour
     [Header("参照")]
     [SerializeField] private GameManager gameManager;
 
-    [Header("生成するプレハブ")]
+    [Header("通常生成するプレハブ")]
     [SerializeField] private List<GameObject> backgroundPrefabs =
         new List<GameObject>();
 
-    [Header("生成数")]
+    [Header("通常生成数")]
     [SerializeField, Min(0)] private int generateCount = 100;
+
+    [Header("通常生成の経路からの距離")]
+    [SerializeField, Min(0f)] private float minimumDistance = 500f;
+    [SerializeField, Min(0f)] private float maximumDistance = 1000f;
+
+    [Header("追加生成するプレハブ")]
+    [Tooltip("通常生成とは別の距離帯に生成するプレハブです。WAVEごとの設定ではありません。")]
+    [SerializeField] private List<GameObject> additionalBackgroundPrefabs =
+        new List<GameObject>();
+
+    [Header("追加生成数")]
+    [SerializeField, Min(0)] private int additionalGenerateCount = 100;
+
+    [Header("追加生成の経路からの距離")]
+    [Tooltip("追加プレハブを生成できる、経路からの最小距離です。")]
+    [SerializeField, Min(0f)] private float additionalMinimumDistance = 1500f;
+    [Tooltip("追加プレハブを生成できる、経路からの最大距離です。")]
+    [SerializeField, Min(0f)] private float additionalMaximumDistance = 2500f;
 
     [Header("経路設定")]
     [Tooltip("GameManagerのTurn Radiusと同じ値にしてください")]
     [SerializeField, Min(0.01f)] private float turnRadius = 1600f;
 
-    [Header("経路からの距離")]
-    [SerializeField, Min(0f)] private float minimumDistance = 500f;
-    [SerializeField, Min(0f)] private float maximumDistance = 1000f;
-
     [Tooltip("プレハブの大きさに加えて確保する余白")]
     [SerializeField, Min(0f)] private float additionalClearance = 0f;
+
+    [Header("開始上昇・終了降下軌道の除外")]
+    [Tooltip("GameManagerのResult Yと同じワールドY座標にしてください。")]
+    [SerializeField] private float resultY = -10f;
+
+    [Tooltip("開始時の垂直上昇軌道と、終了時の旋回降下領域も距離判定に含めます。")]
+    [SerializeField] private bool excludeAscentAndDescentRoutes = true;
 
     [Header("生成設定")]
     [SerializeField] private bool useRandomRotation = true;
@@ -88,10 +109,13 @@ public class BackGroundMaker : MonoBehaviour
             return;
         }
 
-        if (!HasValidPrefab())
+        bool hasNormalPrefab = HasValidPrefab(backgroundPrefabs);
+        bool hasAdditionalPrefab = HasValidPrefab(additionalBackgroundPrefabs);
+
+        if (!hasNormalPrefab && !hasAdditionalPrefab)
         {
             Debug.LogError(
-                "BackGroundMakerのプレハブリストに有効なプレハブがありません。",
+                "BackGroundMakerの通常生成リストと追加生成リストに有効なプレハブがありません。",
                 this);
             return;
         }
@@ -99,19 +123,78 @@ public class BackGroundMaker : MonoBehaviour
         routeOrigin = gameManager.RouteOrigin;
         BuildRouteParts();
 
-        float minimum = Mathf.Min(minimumDistance, maximumDistance);
-        float maximum = Mathf.Max(minimumDistance, maximumDistance);
+        int normalGeneratedCount = 0;
+        int additionalGeneratedCount = 0;
+
+        if (generateCount > 0)
+        {
+            if (hasNormalPrefab)
+            {
+                normalGeneratedCount = GenerateObjectsInDistanceBand(
+                    backgroundPrefabs,
+                    generateCount,
+                    minimumDistance,
+                    maximumDistance,
+                    "通常背景");
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "通常生成数は1以上ですが、通常生成リストに有効なプレハブがありません。",
+                    this);
+            }
+        }
+
+        if (additionalGenerateCount > 0)
+        {
+            if (hasAdditionalPrefab)
+            {
+                additionalGeneratedCount = GenerateObjectsInDistanceBand(
+                    additionalBackgroundPrefabs,
+                    additionalGenerateCount,
+                    additionalMinimumDistance,
+                    additionalMaximumDistance,
+                    "追加背景");
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "追加生成数は1以上ですが、追加生成リストに有効なプレハブがありません。",
+                    this);
+            }
+        }
+
+        Debug.Log(
+            $"背景オブジェクトを通常{normalGeneratedCount}個、追加{additionalGeneratedCount}個生成しました。",
+            this);
+    }
+
+    private int GenerateObjectsInDistanceBand(
+        List<GameObject> prefabs,
+        int count,
+        float configuredMinimumDistance,
+        float configuredMaximumDistance,
+        string groupName)
+    {
+        float minimum = Mathf.Min(
+            configuredMinimumDistance,
+            configuredMaximumDistance);
+        float maximum = Mathf.Max(
+            configuredMinimumDistance,
+            configuredMaximumDistance);
         int generatedCount = 0;
 
-        for (int i = 0; i < generateCount; i++)
+        for (int i = 0; i < count; i++)
         {
-            GameObject selectedPrefab = GetRandomPrefab();
-            if (selectedPrefab == null) continue;
+            GameObject selectedPrefab = GetRandomPrefab(prefabs);
+            if (selectedPrefab == null)
+                continue;
 
-            // 判定対象はプレハブの中心なので、見た目全体がminimumより
-            // 内側へ入らないよう、プレハブのおおよその外接半径を加える。
+            // プレハブ全体が指定距離帯の内側に収まるよう、
+            // プレハブのおおよその外接半径と余白を反映する。
             float prefabRadius = GetPrefabBoundingRadius(selectedPrefab);
-            float effectiveMinimum = minimum + prefabRadius + additionalClearance;
+            float effectiveMinimum =
+                minimum + prefabRadius + additionalClearance;
             float effectiveMaximum = maximum - prefabRadius;
 
             if (effectiveMaximum < effectiveMinimum ||
@@ -121,8 +204,9 @@ public class BackGroundMaker : MonoBehaviour
                     out Vector3 position))
             {
                 Debug.LogWarning(
-                    $"背景オブジェクト{i + 1}個目の生成位置を決定できませんでした。" +
-                    "プレハブが指定距離帯に対して大きすぎる可能性があります。",
+                    $"{groupName}{i + 1}個目の生成位置を決定できませんでした。" +
+                    "プレハブが指定距離帯に対して大きすぎるか、" +
+                    "再抽選回数が不足している可能性があります。",
                     this);
                 continue;
             }
@@ -131,11 +215,21 @@ public class BackGroundMaker : MonoBehaviour
                 ? Random.rotation
                 : selectedPrefab.transform.rotation;
 
-            Instantiate(selectedPrefab, position, rotation, transform);
+            GameObject instance = Instantiate(
+                selectedPrefab,
+                position,
+                rotation,
+                transform);
+            instance.name = $"{groupName}_{generatedCount + 1}_{instance.name}";
             generatedCount++;
         }
 
-        Debug.Log($"背景オブジェクトを{generatedCount}個生成しました。", this);
+        Debug.Log(
+            $"{groupName}を{generatedCount}/{count}個生成しました。" +
+            $" 経路からの設定距離: {minimum}～{maximum}",
+            this);
+
+        return generatedCount;
     }
 
     private void BuildRouteParts()
@@ -260,6 +354,7 @@ public class BackGroundMaker : MonoBehaviour
         float verticalDistance = Mathf.Abs(local.y);
         float minimumSqrDistance = float.PositiveInfinity;
 
+        // 通常経路はrouteOrigin.yの高さにあるものとして距離を計算する。
         foreach (RoutePart part in routeParts)
         {
             float horizontalDistance = part.isArc
@@ -273,7 +368,71 @@ public class BackGroundMaker : MonoBehaviour
             minimumSqrDistance = Mathf.Min(minimumSqrDistance, sqrDistance);
         }
 
+        if (excludeAscentAndDescentRoutes)
+        {
+            // 開始時は経路原点の真下からrouteOriginまで垂直に上昇する。
+            Vector3 ascentStart = new Vector3(
+                routeOrigin.x,
+                resultY,
+                routeOrigin.z);
+            Vector3 ascentEnd = routeOrigin;
+            float ascentDistance = DistanceToLineSegment3D(
+                worldPosition,
+                ascentStart,
+                ascentEnd);
+            minimumSqrDistance = Mathf.Min(
+                minimumSqrDistance,
+                ascentDistance * ascentDistance);
+
+            // 終了時は最後の90度円弧上を旋回しながら降下する。
+            // 降下率や旋回速度が変わっても軌道付近を確実に空けるため、
+            // 最後の円弧をgameplayYからresultYまで縦に広げた領域全体を除外する。
+            RoutePart returnArc = routeParts[routeParts.Count - 1];
+            float returnHorizontalDistance = DistanceToArc(point, returnArc);
+            float minimumY = Mathf.Min(resultY, routeOrigin.y);
+            float maximumY = Mathf.Max(resultY, routeOrigin.y);
+            float returnVerticalDistance = DistanceToRange(
+                worldPosition.y,
+                minimumY,
+                maximumY);
+            float returnSqrDistance =
+                returnHorizontalDistance * returnHorizontalDistance +
+                returnVerticalDistance * returnVerticalDistance;
+            minimumSqrDistance = Mathf.Min(
+                minimumSqrDistance,
+                returnSqrDistance);
+        }
+
         return Mathf.Sqrt(minimumSqrDistance);
+    }
+
+    private static float DistanceToLineSegment3D(
+        Vector3 point,
+        Vector3 start,
+        Vector3 end)
+    {
+        Vector3 segment = end - start;
+        float sqrLength = segment.sqrMagnitude;
+
+        if (sqrLength <= Mathf.Epsilon)
+            return Vector3.Distance(point, start);
+
+        float t = Mathf.Clamp01(
+            Vector3.Dot(point - start, segment) / sqrLength);
+        Vector3 closest = start + segment * t;
+        return Vector3.Distance(point, closest);
+    }
+
+    private static float DistanceToRange(
+        float value,
+        float minimum,
+        float maximum)
+    {
+        if (value < minimum)
+            return minimum - value;
+        if (value > maximum)
+            return value - maximum;
+        return 0f;
     }
 
     private float DistanceToArc(Vector2 point, RoutePart arc)
@@ -363,25 +522,27 @@ public class BackGroundMaker : MonoBehaviour
         return radius;
     }
 
-    private bool HasValidPrefab()
+    private static bool HasValidPrefab(List<GameObject> prefabs)
     {
-        if (backgroundPrefabs == null || backgroundPrefabs.Count == 0)
+        if (prefabs == null || prefabs.Count == 0)
             return false;
 
-        foreach (GameObject prefab in backgroundPrefabs)
+        foreach (GameObject prefab in prefabs)
             if (prefab != null) return true;
 
         return false;
     }
 
-    private GameObject GetRandomPrefab()
+    private static GameObject GetRandomPrefab(List<GameObject> prefabs)
     {
-        int startIndex = Random.Range(0, backgroundPrefabs.Count);
+        if (prefabs == null || prefabs.Count == 0)
+            return null;
 
-        for (int i = 0; i < backgroundPrefabs.Count; i++)
+        int startIndex = Random.Range(0, prefabs.Count);
+
+        for (int i = 0; i < prefabs.Count; i++)
         {
-            GameObject prefab =
-                backgroundPrefabs[(startIndex + i) % backgroundPrefabs.Count];
+            GameObject prefab = prefabs[(startIndex + i) % prefabs.Count];
 
             if (prefab != null) return prefab;
         }

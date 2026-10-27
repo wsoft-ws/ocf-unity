@@ -154,12 +154,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Bullet4
   damage: 50
-  buffDurations:
-  - 10
-  - 10
-  - 10
-  - 10
-  splitBulletCount: 2
-  splitBulletSpeed: 20
-  maxSplitGeneration: 5
+  splitBulletPrefab: {fileID: 3100451904835832284, guid: 7dd193af33f5444148b5ecca787ca782, type: 3}
+  splitBulletCount: 50
   spawnOffset: 0.2

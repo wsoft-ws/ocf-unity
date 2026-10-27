@@ -281,10 +281,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f451e994d93240b2b9b450668c743b0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  enemyTypeId: 3
+  effectId: 4
   maxHealth: 10
   scoreValue: 100
-  playerAColor: {r: 1, g: 0, b: 0, a: 1}
-  playerBColor: {r: 0, g: 0, b: 1, a: 1}
-  playerCColor: {r: 0, g: 1, b: 0, a: 1}
-  emissionIntensity: 4

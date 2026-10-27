@@ -142,7 +142,7 @@ GameObject:
   - component: {fileID: -6070826672626190}
   - component: {fileID: 411147838133714948}
   m_Layer: 0
-  m_Name: Sphere 3
+  m_Name: "\u30A8\u30EC\u30E1\u30F3\u30BF\u30EA\u30AA\u7D2B"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

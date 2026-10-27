@@ -33,8 +33,9 @@ public class HBullet : Bullet
     private Enemy currentTarget;
     private float currentDirectionCorrectionRatio;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         cachedRigidbody = GetComponent<Rigidbody>();
         remainingHomingStartDelayFrames =
             Mathf.Max(0, homingStartDelayFrames);

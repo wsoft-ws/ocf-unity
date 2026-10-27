@@ -90,7 +90,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -144,5 +144,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ImpactSoundPlayer
   impactSound: {fileID: 8300000, guid: c973c5ec831a645b4bc294820c1dab1d, type: 3}
   volume: 1
+  spatialBlend: 0
   minimumDistance: 1
   maximumDistance: 10000
+  outputDebugLog: 1

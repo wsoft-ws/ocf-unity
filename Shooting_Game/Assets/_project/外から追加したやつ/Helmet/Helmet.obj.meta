@@ -3,7 +3,22 @@ guid: 49009551a5bd44ef1a29fb9d36e3acc0
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tree
+    second: {fileID: 2100000, guid: a3254268e3c668047bc4aa834a48ab0c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: White
+    second: {fileID: 2100000, guid: 53c47b6204a7d6b478f61bd33eb79103, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: helmet
+    second: {fileID: 2100000, guid: ae9ecd516f350014d9ae243937604412, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

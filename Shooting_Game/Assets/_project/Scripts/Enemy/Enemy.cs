@@ -10,8 +10,12 @@ public class Enemy : MonoBehaviour
     [SerializeField, Min(1)] protected int maxHealth = 10;
     [SerializeField, Min(0)] protected int scoreValue = 100;
 
-    protected int currentHealth;
-    protected bool isDead;
+    [Header("現在の状態")]
+    [Tooltip("現在のHP。実行中にInspectorで確認できます。")]
+    [SerializeField] protected int currentHealth;
+
+    [Tooltip("撃破済みかどうか。実行中にInspectorで確認できます。")]
+    [SerializeField] protected bool isDead;
 
     public int EffectId => effectId;
     public int ScoreValue => scoreValue;
@@ -22,11 +26,13 @@ public class Enemy : MonoBehaviour
     protected virtual void Awake()
     {
         currentHealth = maxHealth;
+        isDead = false;
     }
 
     protected virtual void OnCollisionEnter(Collision collision)
     {
-        Bullet bullet = collision.gameObject.GetComponentInParent<Bullet>();
+        Bullet bullet =
+            collision.gameObject.GetComponentInParent<Bullet>();
 
         if (bullet != null)
             bullet.HitEnemy(this);
@@ -40,7 +46,9 @@ public class Enemy : MonoBehaviour
             bullet.HitEnemy(this);
     }
 
-    public virtual void ReceiveDamage(int damage, Bullet attackerBullet)
+    public virtual void ReceiveDamage(
+        int damage,
+        Bullet attackerBullet)
     {
         if (isDead || damage <= 0)
             return;
@@ -73,5 +81,8 @@ public class Enemy : MonoBehaviour
         effectId = Mathf.Max(0, effectId);
         maxHealth = Mathf.Max(1, maxHealth);
         scoreValue = Mathf.Max(0, scoreValue);
+
+        if (!Application.isPlaying)
+            currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
     }
 }

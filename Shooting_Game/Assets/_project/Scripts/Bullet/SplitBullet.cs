@@ -29,13 +29,35 @@ public class SplitBullet : Bullet
             cachedRigidbody = GetComponent<Rigidbody>();
 
         travelVelocity = velocity;
-        hasTravelVelocity = velocity.sqrMagnitude > 0f;
+        hasTravelVelocity = velocity.sqrMagnitude > Mathf.Epsilon;
 
         if (cachedRigidbody != null)
             cachedRigidbody.linearVelocity = velocity;
     }
 
+    public override void HitEnemy(Enemy enemy)
+    {
+        if (enemy == null)
+            return;
+
+        // 効果IDが0以外の敵にはダメージを与えず、
+        // 命中エフェクト・命中音も生成せず、そのまま飛び続ける。
+        if (enemy.EffectId != 0)
+        {
+            RestoreTravelVelocity();
+            return;
+        }
+
+        // 効果IDが0の敵には通常の命中処理を適用する。
+        base.HitEnemy(enemy);
+    }
+
     private void FixedUpdate()
+    {
+        RestoreTravelVelocity();
+    }
+
+    private void RestoreTravelVelocity()
     {
         if (!hasTravelVelocity || cachedRigidbody == null)
             return;

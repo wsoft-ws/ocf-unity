@@ -3,7 +3,87 @@ guid: 24497bf91c3eb49089f1f5e973127c45
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: OMS
+    second: {fileID: 2100000, guid: 66941f30c13b7bc4db8430a1d29efef8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RCS
+    second: {fileID: 2100000, guid: 76e727215d31abe4faeae8b9630c5fb6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: arrows
+    second: {fileID: 2100000, guid: be7ea09fe7eb4a9488ce0bef95eda167, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: bay
+    second: {fileID: 2100000, guid: 6771f6c60be7c4a48a37fbad7e69f435, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: belly
+    second: {fileID: 2100000, guid: 2d77efdf656e21b4785aeace9fe7af49, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: fusolage
+    second: {fileID: 2100000, guid: 948230bc0a925774fa386accfdf0156d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: nose
+    second: {fileID: 2100000, guid: 679fa86eb7886ce4ea1ae4eb85d7472d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shut-bay
+    second: {fileID: 2100000, guid: 376754081bddf8f46a14830106ca4c53, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shut-bay-win-ins
+    second: {fileID: 2100000, guid: 4b61fd06abce6f849a0b2c548aab406d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shut-bay-win-out
+    second: {fileID: 2100000, guid: 702cc716b3c639245bbac7c2b48e8ce2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shut-cam-cargo
+    second: {fileID: 2100000, guid: 52a1e814bdac3e0488b1943cd923082b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: shut-handrails
+    second: {fileID: 2100000, guid: 9e21bb9b329374b4492d15197f59de10, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: side
+    second: {fileID: 2100000, guid: e2b69411fa255124e8b1fabbb6bca8ce, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: tail
+    second: {fileID: 2100000, guid: 7b05bd2b4137c8a4daf13f87847dff09, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wing
+    second: {fileID: 2100000, guid: 2ad326db8b7fc5b40be92e147e52586e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: wingtop
+    second: {fileID: 2100000, guid: bfe69731552cd264db24649f143d7cb6, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

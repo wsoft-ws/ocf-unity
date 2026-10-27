@@ -3,7 +3,17 @@ guid: 4170ffb20dbff314685fa5c8f0695132
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: UFO_texture
+    second: {fileID: 2100000, guid: 67f0da1061a238e429c7b5aefa53e27f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: UFO_texture2
+    second: {fileID: 2100000, guid: 5ba551b4f886a194a93f20ae39617f4f, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

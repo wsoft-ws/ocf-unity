@@ -3,7 +3,27 @@ guid: 90dc60f5faa30a64ca7bf95ff7e8d45f
 ModelImporter:
   serializedVersion: 24300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: BoltMetal.001
+    second: {fileID: 2100000, guid: f2c9b66f3565b2f4f9f8dbf91ed41e11, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RimMetal
+    second: {fileID: 2100000, guid: 952c59dfdc8369b4d82ed5736ca7b75e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: RoverTire
+    second: {fileID: 2100000, guid: 031859ff92a9f33499a0550774038c69, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: ThreadMetal
+    second: {fileID: 2100000, guid: 2081fc2b80c84964baee6bb9dc3d9066, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

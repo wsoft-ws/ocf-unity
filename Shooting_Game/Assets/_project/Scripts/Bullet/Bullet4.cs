@@ -20,7 +20,9 @@ public class Bullet4 : Bullet
         cachedRigidbody = GetComponent<Rigidbody>();
     }
 
-    public void SetSplitVelocitySettings(float travelSpeed, Vector3 parentVelocity)
+    public void SetSplitVelocitySettings(
+        float travelSpeed,
+        Vector3 parentVelocity)
     {
         splitBulletTravelSpeed = Mathf.Max(0f, travelSpeed);
         inheritedParentVelocity = parentVelocity;
@@ -29,34 +31,62 @@ public class Bullet4 : Bullet
 
     public override void HitEnemy(Enemy enemy)
     {
-        if (enemy == null || hasImpacted) return;
+        if (enemy == null || hasImpacted)
+            return;
+
         hasImpacted = true;
-        float speed = hasSplitVelocitySettings ? splitBulletTravelSpeed :
-            cachedRigidbody != null ? cachedRigidbody.linearVelocity.magnitude : 0f;
-        Vector3 parentVelocity = hasSplitVelocitySettings ? inheritedParentVelocity : Vector3.zero;
+
+        float speed = hasSplitVelocitySettings
+            ? splitBulletTravelSpeed
+            : cachedRigidbody != null
+                ? cachedRigidbody.linearVelocity.magnitude
+                : 0f;
+
+        Vector3 parentVelocity = hasSplitVelocitySettings
+            ? inheritedParentVelocity
+            : Vector3.zero;
+
         Vector3 impactPosition = transform.position;
-        SpawnImpactEffect();
+
+        SpawnImpactObjects();
         enemy.ReceiveDamage(Damage, this);
         SpawnSplitBullets(impactPosition, speed, parentVelocity);
         DestroyBullet();
     }
 
-    private void SpawnSplitBullets(Vector3 impactPosition, float speed, Vector3 parentVelocity)
+    private void SpawnSplitBullets(
+        Vector3 impactPosition,
+        float speed,
+        Vector3 parentVelocity)
     {
-        if (splitBulletPrefab == null || splitBulletCount <= 0) return;
+        if (splitBulletPrefab == null || splitBulletCount <= 0)
+            return;
+
         for (int i = 0; i < splitBulletCount; i++)
         {
             Vector3 direction = Random.onUnitSphere;
-            if (direction.sqrMagnitude <= Mathf.Epsilon) direction = Vector3.forward;
+
+            if (direction.sqrMagnitude <= Mathf.Epsilon)
+                direction = Vector3.forward;
+
             direction.Normalize();
+
             SplitBullet splitBullet = Instantiate(
                 splitBulletPrefab,
                 impactPosition + direction * spawnOffset,
                 Quaternion.LookRotation(direction),
                 transform.parent);
+
             splitBullet.InitializeSplitBullet(
-                GameManager, OwnerPlayerIndex, OwnerShooter,
+                GameManager,
+                OwnerPlayerIndex,
+                OwnerShooter,
                 direction * speed + parentVelocity);
+
+            splitBullet.SetImpactEffectsParent(
+                ImpactEffectsParent);
+            splitBullet.SetImpactSoundsParent(
+                ImpactSoundsParent);
         }
     }
 

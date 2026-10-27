@@ -155,6 +155,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Bullet
   damage: 50
   impactEffectPrefab: {fileID: 4481293852238600053, guid: 18c0b9e720df941c399846fee0976bb8, type: 3}
-  impactEffectsParent: {fileID: 0}
+  impactSoundPrefab: {fileID: 8879765001267538747, guid: 15c0ba9317d674c7faa7adb78b0aaa53, type: 3}
   lifetimeFrames: 1000
   remainingLifetimeFrames: 0

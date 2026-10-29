@@ -1430,7 +1430,7 @@ MonoBehaviour:
   shuttleTcpPort: 5001
   reconnectTcpAutomatically: 1
   reconnectIntervalSeconds: 1
-  enableUdpReceive: 0
+  enableUdpReceive: 1
   unityUdpReceivePort: 5002
   startConnectionOnEnable: 1
   startGameAfterPrepare: 1

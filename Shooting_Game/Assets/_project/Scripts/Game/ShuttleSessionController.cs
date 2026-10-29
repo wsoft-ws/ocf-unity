@@ -89,6 +89,19 @@ public sealed class ShuttleSessionController : MonoBehaviour
     [SerializeField] private AimReceivedEvent onAimReceived = new AimReceivedEvent();
     [SerializeField] private ShotReceivedEvent onShotReceived = new ShotReceivedEvent();
 
+    [Header("通信ログ")]
+    [Tooltip("送受信したJSONと接続状態をUnity Consoleへ表示します。")]
+    [SerializeField] private bool logToConsole = true;
+
+    [Tooltip("送受信したJSONと接続状態をファイルへ追記します。")]
+    [SerializeField] private bool logToFile = true;
+
+    [Tooltip("保存するログファイル名。Application.persistentDataPath内に作成します。")]
+    [SerializeField] private string logFileName = "ShuttleCommunication.log";
+
+    [Tooltip("実行時に使用しているログファイルの絶対パス")]
+    [SerializeField] private string currentLogFilePath;
+
     [Header("現在の通信状態")]
     [SerializeField] private bool isRunning;
     [SerializeField] private bool tcpConnected;
@@ -112,6 +125,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     private readonly object tcpSendLock = new object();
     private readonly object tcpClientLock = new object();
+    private readonly object logFileLock = new object();
 
     private CancellationTokenSource cancellation;
     private TcpClient tcpClient;
@@ -123,6 +137,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     private void Awake()
     {
+        ConfigureLogFilePath();
+
         if (gameManager == null)
             gameManager = FindFirstObjectByType<GameManager>();
 
@@ -224,6 +240,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 TcpClient client = new TcpClient();
                 client.NoDelay = true;
 
+                WriteCommunicationLog(
+                    "TCP CONNECT",
+                    $"接続開始 {shuttleHost}:{shuttleTcpPort}");
+
                 await client.ConnectAsync(shuttleHost, shuttleTcpPort);
 
                 if (token.IsCancellationRequested)
@@ -309,6 +329,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
             if (string.IsNullOrWhiteSpace(line))
                 continue;
 
+            WriteCommunicationLog("TCP RECEIVE", line);
             ProcessIncomingJson(line, true);
         }
     }
@@ -347,7 +368,12 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 string json = Encoding.UTF8.GetString(result.Buffer).Trim();
 
                 if (!string.IsNullOrWhiteSpace(json))
+                {
+                    WriteCommunicationLog(
+                        "UDP RECEIVE",
+                        $"From={result.RemoteEndPoint} {json}");
                     ProcessIncomingJson(json, false);
+                }
             }
             catch (ObjectDisposedException) when (token.IsCancellationRequested)
             {
@@ -723,6 +749,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
                     writer.WriteLine(json);
                     writer.Flush();
+                    WriteCommunicationLog("TCP SEND", json);
                 }
                 catch (Exception exception)
                 {
@@ -823,6 +850,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
             exception.Message;
 
         lastCommunicationError = message;
+        WriteCommunicationLog("TCP ERROR", message);
 
         EnqueueMainThread(() =>
             Debug.LogWarning(message, this));
@@ -832,6 +860,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         string message = $"{title}: {exception.Message}";
         lastCommunicationError = message;
+        WriteCommunicationLog("ERROR", $"{message}\n{exception}");
 
         EnqueueMainThread(() =>
             Debug.LogError($"{message}\n{exception}", this));
@@ -851,6 +880,54 @@ public sealed class ShuttleSessionController : MonoBehaviour
         }
     }
 
+    private void ConfigureLogFilePath()
+    {
+        string safeFileName = string.IsNullOrWhiteSpace(logFileName)
+            ? "ShuttleCommunication.log"
+            : Path.GetFileName(logFileName.Trim());
+
+        currentLogFilePath = Path.Combine(
+            Application.persistentDataPath,
+            safeFileName);
+    }
+
+    private void WriteCommunicationLog(string category, string content)
+    {
+        string line =
+            $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [{category}] {content}";
+
+        if (logToConsole)
+        {
+            EnqueueMainThread(() =>
+                Debug.Log($"[ShuttleCommunication] {line}", this));
+        }
+
+        if (!logToFile)
+            return;
+
+        if (string.IsNullOrWhiteSpace(currentLogFilePath))
+            ConfigureLogFilePath();
+
+        try
+        {
+            lock (logFileLock)
+            {
+                File.AppendAllText(
+                    currentLogFilePath,
+                    line + Environment.NewLine,
+                    new UTF8Encoding(false));
+            }
+        }
+        catch (Exception exception)
+        {
+            EnqueueMainThread(() =>
+                Debug.LogError(
+                    $"通信ログファイルへの書き込みに失敗しました。" +
+                    $"Path={currentLogFilePath}\\n{exception}",
+                    this));
+        }
+    }
+
     private void OnValidate()
     {
         shuttleTcpPort = Mathf.Clamp(shuttleTcpPort, 1, 65535);
@@ -859,6 +936,9 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(shuttleHost))
             shuttleHost = "127.0.0.1";
+
+        if (string.IsNullOrWhiteSpace(logFileName))
+            logFileName = "ShuttleCommunication.log";
     }
 
     private sealed class PodRuntimeState

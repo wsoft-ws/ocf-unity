@@ -218,10 +218,12 @@ MonoBehaviour:
   preparationScreen: {fileID: 0}
   gameScreen: {fileID: 0}
   resultScreen: {fileID: 0}
-  wave1Duration: 0.1
-  wave2Duration: 500
-  wave3Duration: 0.1
-  wave4Duration: 5000
+  shuttleSessionController: {fileID: 0}
+  allowKeyboardStart: 1
+  wave1Duration: 10
+  wave2Duration: 10
+  wave3Duration: 500
+  wave4Duration: 500
   turnRadius: 1600
   turnAccelerationAmount: 500
   minimumTurnSpeed: 0.01
@@ -242,7 +244,8 @@ MonoBehaviour:
   cameraB: {fileID: 2140590456}
   cameraC: {fileID: 1820157188}
   cameraLocalHeight: 0
-  currentCameraIndex: 1
+  activateAdditionalDisplays: 1
+  audioListenerCamera: {fileID: 0}
   remainingTimeTexts:
   - {fileID: 0}
   - {fileID: 0}
@@ -272,6 +275,7 @@ MonoBehaviour:
   totalRemainingTime: 0
   waveRemainingTime: 0
   scores: 000000000000000000000000
+  sessionEndSent: 0
 --- !u!4 &94863871
 Transform:
   m_ObjectHideFlags: 0
@@ -809,8 +813,6 @@ MonoBehaviour:
     weight: 7
   - prefab: {fileID: 411147838133714948, guid: 3454604688cc14a24a887a93fde4bd06, type: 3}
     weight: 7
-  - prefab: {fileID: 5754295453490239995, guid: 56099852723d24831bd665a1ab007d9a, type: 3}
-    weight: 100
   - prefab: {fileID: 4695772811442003279, guid: 4d03ad87c117140e0a63560fcff9302f, type: 3}
     weight: 100
   - prefab: {fileID: 5388758845392560089, guid: 2202f781341968b4a8e5b3c893afecf1, type: 3}
@@ -833,11 +835,11 @@ MonoBehaviour:
     - prefab: {fileID: 5792096471808976083, guid: 526313dcb16b38e4582a20f02abd627b, type: 3}
       weight: 100
     spawnCounts:
-      within1_5dCount: 500
-      from1_5dTo3dCount: 500
-      from3dTo5dCount: 500
-      from5dTo10dCount: 500
-      from10dTo20dCount: 500
+      within1_5dCount: 100
+      from1_5dTo3dCount: 100
+      from3dTo5dCount: 100
+      from5dTo10dCount: 100
+      from10dTo20dCount: 100
     minimumSpeed: 0
     maximumSpeed: 0
   wave2:
@@ -867,31 +869,53 @@ MonoBehaviour:
     - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
       weight: 1
     spawnCounts:
-      within1_5dCount: 500
-      from1_5dTo3dCount: 500
-      from3dTo5dCount: 500
-      from5dTo10dCount: 500
-      from10dTo20dCount: 500
+      within1_5dCount: 100
+      from1_5dTo3dCount: 100
+      from3dTo5dCount: 100
+      from5dTo10dCount: 100
+      from10dTo20dCount: 100
     minimumSpeed: 0
     maximumSpeed: 0
   wave3:
-    enemyPrefabs: []
+    enemyPrefabs:
+    - prefab: {fileID: 8966934375553786914, guid: f9b21a0d5f1bd694b91fb37fac3b25ef, type: 3}
+      weight: 10
+    - prefab: {fileID: 4956436123732342496, guid: 8cd87838dd441c44184cdeeddb13c11d, type: 3}
+      weight: 40
+    - prefab: {fileID: 5393767511055724599, guid: c68769fe40362434eab590d1ca52e5fb, type: 3}
+      weight: 10
+    - prefab: {fileID: 3196947525638825291, guid: a54516a8f1928c7469c69c766738f750, type: 3}
+      weight: 5
+    - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
+      weight: 100
+    - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
+      weight: 10
+    - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
+      weight: 100
+    - prefab: {fileID: 4005572258510348584, guid: 065e8fa633d044449ad54632ec94240a, type: 3}
+      weight: 100
+    - prefab: {fileID: 2442350140977110679, guid: 3e10ac4497a5b2a49b71bae0ededc3a5, type: 3}
+      weight: 100
+    - prefab: {fileID: -4269641513922032945, guid: 555cfd9578f1848409ac858f95ebf6ff, type: 3}
+      weight: 50
+    - prefab: {fileID: 572423350234625000, guid: 5b853c48487eade4db10d7a65e207047, type: 3}
+      weight: 30
     spawnCounts:
-      within1_5dCount: 500
-      from1_5dTo3dCount: 500
-      from3dTo5dCount: 500
-      from5dTo10dCount: 500
-      from10dTo20dCount: 500
+      within1_5dCount: 800
+      from1_5dTo3dCount: 800
+      from3dTo5dCount: 800
+      from5dTo10dCount: 800
+      from10dTo20dCount: 800
     minimumSpeed: 0
     maximumSpeed: 0
   wave4:
     enemyPrefabs: []
     spawnCounts:
-      within1_5dCount: 500
-      from1_5dTo3dCount: 500
-      from3dTo5dCount: 500
-      from5dTo10dCount: 500
-      from10dTo20dCount: 500
+      within1_5dCount: 100
+      from1_5dTo3dCount: 100
+      from3dTo5dCount: 100
+      from5dTo10dCount: 100
+      from10dTo20dCount: 100
     minimumSpeed: 0
     maximumSpeed: 0
 --- !u!4 &862900322
@@ -1839,6 +1863,10 @@ PrefabInstance:
       value: PlayerC
       objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: podId
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: playerIndex
       value: 2
       objectReference: {fileID: 0}
@@ -1984,6 +2012,10 @@ PrefabInstance:
       value: PlayerB
       objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: podId
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: playerIndex
       value: 1
       objectReference: {fileID: 0}
@@ -2052,6 +2084,10 @@ PrefabInstance:
     - target: {fileID: 7677873454574431888, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: m_Name
       value: PlayerA
+      objectReference: {fileID: 0}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: podId
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: bulletsParent

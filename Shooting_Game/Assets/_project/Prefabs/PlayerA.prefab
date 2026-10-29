@@ -183,6 +183,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Shooter
   gameManager: {fileID: 0}
+  shuttleSessionController: {fileID: 0}
   shooterCamera: {fileID: 3890391329473446688}
   bulletPrefab: {fileID: 2258370581097962349, guid: 66c2c5d21ecc14cfd98d7c988d86b8f1, type: 3}
   bulletsParent: {fileID: 0}
@@ -196,6 +197,12 @@ MonoBehaviour:
   mode1DamageMultiplier: 0.5
   mode2CooldownMultiplier: 0.33333334
   playerIndex: 0
+  podId: -1
+  shuttleAimValid: 0
+  shuttleAimX: 0.5
+  shuttleAimY: 0.5
+  shuttleScreen: center
+  allowMouseFire: 1
   bulletSpeed: 100
   spawnOffset: {x: 0, y: -1, z: 0}
   shotSound: {fileID: 8300000, guid: 0aed20b0406c24e278df4766bc3c6966, type: 3}

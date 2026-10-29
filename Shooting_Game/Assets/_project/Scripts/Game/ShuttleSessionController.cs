@@ -475,12 +475,12 @@ public sealed class ShuttleSessionController : MonoBehaviour
             {
                 PodPrepareData pod = receivedPods[playerIndex];
 
-                if (pod == null || podsById.ContainsKey(pod.podId))
+                if (pod == null || podsById.ContainsKey(pod.id))
                     continue;
 
                 PodRuntimeState state = new PodRuntimeState
                 {
-                    PodId = pod.podId,
+                    PodId = pod.id,
                     PlayerIndex = playerIndex,
                     WarheadId = Mathf.Max(0, pod.warheadId)
                 };
@@ -972,7 +972,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
     [Serializable]
     private sealed class PodPrepareData
     {
-        public int podId;
+        // Shuttle側(PreparedPod)のプロパティ名はIdだが、JsonはWeb規定でcamelCaseになる
+        public int id;
         public int warheadId;
     }
 

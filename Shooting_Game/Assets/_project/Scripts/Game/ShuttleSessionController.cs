@@ -18,9 +18,8 @@ using UnityEngine.Events;
 ///   UnityからShuttleのTCPポートへ接続します。
 ///
 /// UDP:
-///   必要な場合だけUnity側の別ポートで受信します。
-///   shuttle.exeと同じPCで動かす場合、Shuttleが使用中のUDP/5001を
-///   Unity側の受信ポートとして使用することはできません。
+///   受信ポートはOSに自動割当させます(固定ポートにするとshuttle.exeと同じPCで動かす場合に競合するため)。
+///   割り当てられたポート番号はsession_readyでShuttleへ通知し、Shuttleはそのポート宛にaim/shotを送ります。
 /// </summary>
 public sealed class ShuttleSessionController : MonoBehaviour
 {
@@ -74,8 +73,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
     [Tooltip("Shuttleがaim/shotをUDPでUnityへ送る場合だけ有効にします。")]
     [SerializeField] private bool enableUdpReceive = true;
 
-    [Tooltip("Unityが受信に使用するポート。shuttle.exeを停止して試す場合は5001を指定できます。")]
-    [SerializeField, Min(1)] private int unityUdpReceivePort = 5001;
+    [Tooltip("実行時にOSが割り当てたUDP受信ポート。表示専用で、Inspectorでの指定はできません。")]
+    [SerializeField] private int unityUdpReceivePort;
 
     [Header("自動開始")]
     [SerializeField] private bool startConnectionOnEnable = true;
@@ -338,7 +337,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         try
         {
-            udpClient = new UdpClient(unityUdpReceivePort);
+            udpClient = new UdpClient(0);
+            unityUdpReceivePort = ((IPEndPoint)udpClient.Client.LocalEndPoint).Port;
             udpReceiving = true;
             udpReceiveTask = ReceiveUdpAsync(token);
 
@@ -716,7 +716,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
         {
             type = "session_ready",
             sid = sid,
-            success = success
+            success = success,
+            udpPort = udpReceiving ? unityUdpReceivePort : 0
         });
     }
 
@@ -931,7 +932,6 @@ public sealed class ShuttleSessionController : MonoBehaviour
     private void OnValidate()
     {
         shuttleTcpPort = Mathf.Clamp(shuttleTcpPort, 1, 65535);
-        unityUdpReceivePort = Mathf.Clamp(unityUdpReceivePort, 1, 65535);
         reconnectIntervalSeconds = Mathf.Max(0.1f, reconnectIntervalSeconds);
 
         if (string.IsNullOrWhiteSpace(shuttleHost))
@@ -983,6 +983,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
         public string type;
         public int sid;
         public bool success;
+        // Shuttleがaim/shotを送る宛先ポート。OSに自動割当させたUnity側の受信ポート
+        public int udpPort;
     }
 
     [Serializable]

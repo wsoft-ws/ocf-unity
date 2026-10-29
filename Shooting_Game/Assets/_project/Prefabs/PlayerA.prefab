@@ -185,6 +185,9 @@ MonoBehaviour:
   gameManager: {fileID: 0}
   shuttleSessionController: {fileID: 0}
   shooterCamera: {fileID: 3890391329473446688}
+  leftCamera: {fileID: 0}
+  centerCamera: {fileID: 0}
+  rightCamera: {fileID: 0}
   bulletPrefab: {fileID: 2258370581097962349, guid: 66c2c5d21ecc14cfd98d7c988d86b8f1, type: 3}
   bulletsParent: {fileID: 0}
   impactEffectsParent: {fileID: 0}
@@ -196,12 +199,25 @@ MonoBehaviour:
   mode0DamageMultiplier: 2
   mode1DamageMultiplier: 0.5
   mode2CooldownMultiplier: 0.33333334
+  scoreMultiplier: 10
   playerIndex: 0
   podId: -1
   shuttleAimValid: 0
   shuttleAimX: 0.5
   shuttleAimY: 0.5
   shuttleScreen: center
+  aimPointer: {fileID: 0}
+  leftPointerContainer: {fileID: 0}
+  centerPointerContainer: {fileID: 0}
+  rightPointerContainer: {fileID: 0}
+  invertAimY: 0
+  hidePointerWhenInvalid: 1
+  useInspectorAimDebug: 0
+  inspectorDebugScreen: 1
+  inspectorDebugAimX: 0.5
+  inspectorDebugAimY: 0.5
+  inspectorDebugAimValid: 1
+  inspectorDebugFireOnce: 0
   allowMouseFire: 1
   bulletSpeed: 100
   spawnOffset: {x: 0, y: -1, z: 0}

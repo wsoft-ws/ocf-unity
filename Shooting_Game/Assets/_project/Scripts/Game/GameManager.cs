@@ -90,6 +90,8 @@ public class GameManager : MonoBehaviour
     public Transform CameraParent => cameraParent;
     public Vector3 RouteOrigin => routeOrigin;
     public float TurnRadius => turnRadius;
+    public bool IsPlaying => currentScreen == GameScreen.Game;
+    public float RemainingPlaySeconds => totalRemainingTime / Mathf.Max(0.01f, routeSpeedMultiplier);
 
     private float TotalDuration => wave1Duration + wave2Duration + wave3Duration + wave4Duration;
     private Vector3 routeOrigin;
@@ -116,6 +118,20 @@ public class GameManager : MonoBehaviour
         ApplyCameraLocalTransforms();
         ConfigureThreeDisplays();
         ConfigureAudioListeners();
+        CreatePlayHuds();
+    }
+
+    private void CreatePlayHuds()
+    {
+        Transform[] cameraRoots = { cameraA, cameraB, cameraC };
+        for (int i = 0; i < cameraRoots.Length; i++)
+        {
+            Camera camera = cameraRoots[i] != null ? cameraRoots[i].GetComponentInChildren<Camera>(true) : null;
+            if (camera == null) continue;
+            GameObject hud = new GameObject($"Main Play HUD {i + 1}", typeof(RectTransform));
+            hud.transform.SetParent(transform, false);
+            hud.AddComponent<MainPlayHud>().Initialize(this, i, camera.targetDisplay);
+        }
     }
 
     private void OnValidate()

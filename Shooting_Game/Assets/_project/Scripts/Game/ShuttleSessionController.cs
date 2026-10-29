@@ -72,10 +72,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     [Header("Unity側のUDP受信")]
     [Tooltip("Shuttleがaim/shotをUDPでUnityへ送る場合だけ有効にします。")]
-    [SerializeField] private bool enableUdpReceive;
+    [SerializeField] private bool enableUdpReceive = true;
 
-    [Tooltip("Unityが受信に使用するポート。Shuttleが使用中の5001とは別のポートにしてください。")]
-    [SerializeField, Min(1)] private int unityUdpReceivePort = 5002;
+    [Tooltip("Unityが受信に使用するポート。shuttle.exeを停止して試す場合は5001を指定できます。")]
+    [SerializeField, Min(1)] private int unityUdpReceivePort = 5001;
 
     [Header("自動開始")]
     [SerializeField] private bool startConnectionOnEnable = true;

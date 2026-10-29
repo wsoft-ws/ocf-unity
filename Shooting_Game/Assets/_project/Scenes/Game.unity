@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: e32b3d97157f49b5bc1921643d7d9dd1, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -424,14 +424,14 @@ MonoBehaviour:
   resultScreen: {fileID: 0}
   shuttleSessionController: {fileID: 1400844874}
   allowKeyboardStart: 1
+  routeSpeedMultiplier: 1.2
   wave1Duration: 10
   wave2Duration: 10
   wave3Duration: 10
-  wave4Duration: 10000000
+  wave4Duration: 30
   turnRadius: 1600
   turnAccelerationAmount: 500
   minimumTurnSpeed: 0.01
-  finalTurnEndSpeed: 1
   ascentDuration: 3
   preparationBackgroundMusic: {fileID: 0}
   gameBackgroundMusic: {fileID: 8300000, guid: ef89f6ead768b4568bcd1fcec670fb07, type: 3}
@@ -442,7 +442,7 @@ MonoBehaviour:
   loopGameBackgroundMusic: 1
   loopResultBackgroundMusic: 1
   resultY: -1000
-  returnArcDescentTimeRatio: 0.75
+  returnDuration: 8
   cameraParent: {fileID: 1864566416}
   cameraA: {fileID: 7573840998603897215}
   cameraB: {fileID: 2140590456}
@@ -1258,13 +1258,13 @@ MonoBehaviour:
   - prefab: {fileID: 411147838133714948, guid: 63c9acb16d1724eeeb41db54b79139f5, type: 3}
     weight: 1
   - prefab: {fileID: 411147838133714948, guid: 97ce1182fc4444d3e84671fddd7733ed, type: 3}
-    weight: 7
+    weight: 3
   - prefab: {fileID: 411147838133714948, guid: 0780f81f16ed14d48a29da13dee85a0c, type: 3}
-    weight: 7
+    weight: 3
   - prefab: {fileID: 411147838133714948, guid: 3ec6044c07d6248e5a2bee6d7ae48a70, type: 3}
-    weight: 7
+    weight: 3
   - prefab: {fileID: 411147838133714948, guid: 3454604688cc14a24a887a93fde4bd06, type: 3}
-    weight: 7
+    weight: 3
   - prefab: {fileID: 4695772811442003279, guid: 4d03ad87c117140e0a63560fcff9302f, type: 3}
     weight: 100
   - prefab: {fileID: 5388758845392560089, guid: 2202f781341968b4a8e5b3c893afecf1, type: 3}
@@ -1276,6 +1276,8 @@ MonoBehaviour:
   - prefab: {fileID: 6145954211791405223, guid: 804cb251d3ae586498e5707572f0c085, type: 3}
     weight: 1
   initialSpeedMultiplier: 0.2
+  debrisPerTurn: 400
+  turnDebrisSpread: 60
   wave1:
     enemyPrefabs:
     - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}

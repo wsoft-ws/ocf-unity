@@ -66,6 +66,10 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] private WaveSpawnSettings wave3 = new WaveSpawnSettings();
     [SerializeField] private WaveSpawnSettings wave4 = new WaveSpawnSettings();
 
+    [Header("旋回区間のデブリ")]
+    [SerializeField, Min(0)] private int debrisPerTurn = 400;
+    [SerializeField, Min(0f)] private float turnDebrisSpread = 60f;
+
     private bool hasSpawned;
 
     private void Awake()
@@ -120,6 +124,48 @@ public class EnemySpawner : MonoBehaviour
             wave4,
             origin + new Vector3(r + 30f, 0f, -r),
             origin + new Vector3(r, 0f, -r));
+
+        // Match the four quarter-circle routes used by GameManager.
+        SpawnTurnDebris("TURN1", wave1, origin + new Vector3(r, 0f, 50f), 180f);
+        SpawnTurnDebris("TURN2", wave2, origin + new Vector3(r + 30f, 0f, 50f), 90f);
+        SpawnTurnDebris("TURN3", wave3, origin + new Vector3(r + 30f, 0f, 0f), 0f);
+        SpawnTurnDebris("TURN4", wave4, origin + new Vector3(r, 0f, 0f), -90f);
+    }
+
+    private void SpawnTurnDebris(
+        string turnName, WaveSpawnSettings settings, Vector3 center, float startAngle)
+    {
+        // Only use ordinary debris; do not increase elemental drops or spawn bosses.
+        List<WeightedEnemyPrefab> debrisPrefabs = new List<WeightedEnemyPrefab>();
+        if (commonEnemyPrefabs != null)
+        {
+            foreach (WeightedEnemyPrefab entry in commonEnemyPrefabs)
+            {
+                if (IsValidEntry(entry) && entry.Prefab.EffectId == 0 &&
+                    !(entry.Prefab is Boss))
+                    debrisPrefabs.Add(entry);
+            }
+        }
+
+        int totalWeight = GetTotalWeight(debrisPrefabs);
+        if (totalWeight <= 0 || settings == null || debrisPerTurn <= 0)
+            return;
+
+        for (int i = 0; i < debrisPerTurn; i++)
+        {
+            // Stratified sampling keeps the entire turn populated, including its ends.
+            float progress = (i + Random.value) / debrisPerTurn;
+            float angle = (startAngle - 90f * progress) * Mathf.Deg2Rad;
+            Vector3 radial = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            Vector2 offset = Random.insideUnitCircle * turnDebrisSpread;
+            Vector3 position = center + radial * Mathf.Max(0.01f,
+                gameManager.TurnRadius + offset.x) + Vector3.up * offset.y;
+            int randomValue = Random.Range(0, totalWeight);
+            Enemy prefab = TrySelectPrefab(debrisPrefabs, ref randomValue);
+            Enemy enemy = SpawnEnemy(settings, position, prefab);
+            if (enemy != null)
+                enemy.name = $"{turnName}_{i + 1}_{enemy.name}";
+        }
     }
 
     private void SpawnWave(
@@ -283,9 +329,10 @@ public class EnemySpawner : MonoBehaviour
 
     private Enemy SpawnEnemy(
         WaveSpawnSettings settings,
-        Vector3 spawnPosition)
+        Vector3 spawnPosition,
+        Enemy selectedPrefab = null)
     {
-        Enemy prefab = GetRandomPrefabByWeight(settings);
+        Enemy prefab = selectedPrefab != null ? selectedPrefab : GetRandomPrefabByWeight(settings);
 
         if (prefab == null)
             return null;

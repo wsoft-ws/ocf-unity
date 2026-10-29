@@ -24,6 +24,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private bool allowKeyboardStart = true;
 
     [Header("WAVE時間")]
+    [SerializeField, Min(0.01f)] private float routeSpeedMultiplier = 1.2f;
     [SerializeField] private float wave1Duration = 60f;
     [SerializeField] private float wave2Duration = 120f;
     [SerializeField] private float wave3Duration = 90f;
@@ -33,7 +34,6 @@ public class GameManager : MonoBehaviour
     [SerializeField, Min(0.01f)] private float turnRadius = 1600f;
     [SerializeField, Min(0f)] private float turnAccelerationAmount = 100f;
     [SerializeField, Min(0.0001f)] private float minimumTurnSpeed = 0.01f;
-    [SerializeField, Min(0f)] private float finalTurnEndSpeed;
 
     [Header("開始時の上昇")]
     [SerializeField, Min(0.01f)] private float ascentDuration = 3f;
@@ -50,7 +50,7 @@ public class GameManager : MonoBehaviour
 
     [Header("終了時の下降")]
     [SerializeField] private float resultY = -10f;
-    [SerializeField, Range(0.01f, 1f)] private float returnArcDescentTimeRatio = 1f;
+    [SerializeField, Min(0.01f)] private float returnDuration = 8f;
 
     [Header("カメラ")]
     [SerializeField] private Transform cameraParent;
@@ -121,7 +121,7 @@ public class GameManager : MonoBehaviour
     private void OnValidate()
     {
         backgroundMusicVolume = Mathf.Clamp01(backgroundMusicVolume);
-        returnArcDescentTimeRatio = Mathf.Clamp(returnArcDescentTimeRatio, 0.01f, 1f);
+        returnDuration = Mathf.Max(0.01f, returnDuration);
     }
 
     private void Start() => ShowPreparation();
@@ -242,8 +242,9 @@ public class GameManager : MonoBehaviour
     private void UpdateGame()
     {
         if (!IsWave(currentState)) return;
-        totalRemainingTime = Mathf.Max(0f, totalRemainingTime - Time.deltaTime);
-        waveRemainingTime = Mathf.Max(0f, waveRemainingTime - Time.deltaTime);
+        float routeDeltaTime = Time.deltaTime * routeSpeedMultiplier;
+        totalRemainingTime = Mathf.Max(0f, totalRemainingTime - routeDeltaTime);
+        waveRemainingTime = Mathf.Max(0f, waveRemainingTime - routeDeltaTime);
         float duration = GetWaveDuration(currentState);
         SetWaveProgress(currentState, duration <= 0f ? 1f : 1f - waveRemainingTime / duration);
         UpdateTimerText();
@@ -310,7 +311,7 @@ public class GameManager : MonoBehaviour
                 totalRemainingTime = 0f;
                 UpdateTimerText();
                 StopMovement();
-                movementCoroutine = StartCoroutine(MoveReturnArcWithDescent(new Vector2(r, 0f), -90f, -180f, GetWaveMoveSpeed(GameState.Wave4), finalTurnEndSpeed)); break;
+                movementCoroutine = StartCoroutine(MoveReturnArcWithDescent(new Vector2(r, 0f), -90f, -180f)); break;
         }
     }
 
@@ -336,24 +337,20 @@ public class GameManager : MonoBehaviour
         onComplete?.Invoke();
     }
 
-    private IEnumerator MoveReturnArcWithDescent(Vector2 center, float startAngle, float endAngle, float startSpeed, float endSpeed)
+    private IEnumerator MoveReturnArcWithDescent(Vector2 center, float startAngle, float endAngle)
     {
         float startY = cameraParent.position.y;
-        float theta = 0f;
         float elapsed = 0f;
-        float totalAngle = Mathf.PI * 0.5f;
-        float sign = endAngle < startAngle ? -1f : 1f;
-        float turnDuration = CalculateTurnDuration(startSpeed, endSpeed);
-        float descentDuration = turnDuration / Mathf.Clamp(returnArcDescentTimeRatio, 0.01f, 1f);
+        float duration = Mathf.Max(0.01f, returnDuration);
 
-        while (theta < totalAngle || elapsed < descentDuration)
+        // A shared, bounded timeline avoids crawling at the arc endpoint and
+        // waiting there for a separate descent animation to finish.
+        while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            if (theta < totalAngle)
-                theta = Mathf.Min(totalAngle, theta + CalculateTurnSpeed(theta, startSpeed, endSpeed) / turnRadius * Time.deltaTime);
-            float p = Mathf.Clamp01(elapsed / descentDuration);
+            float p = Mathf.Clamp01(elapsed / duration);
             float d = p - Mathf.Sin(2f * Mathf.PI * p) / (2f * Mathf.PI);
-            SetArcPose(center, startAngle + sign * theta * Mathf.Rad2Deg, Mathf.Lerp(startY, resultY, d));
+            SetArcPose(center, Mathf.Lerp(startAngle, endAngle, d), Mathf.Lerp(startY, resultY, d));
             yield return null;
         }
         SetArcPose(center, endAngle, resultY);
@@ -373,18 +370,7 @@ public class GameManager : MonoBehaviour
         float q = Mathf.PI * 0.5f;
         theta = Mathf.Clamp(theta, 0f, q);
         float baseSpeed = ((q - theta) * startSpeed + theta * endSpeed) / q;
-        return Mathf.Max(minimumTurnSpeed, baseSpeed + turnAccelerationAmount * Mathf.Sin(2f * theta));
-    }
-
-    private float CalculateTurnDuration(float startSpeed, float endSpeed)
-    {
-        const int count = 4096;
-        float q = Mathf.PI * 0.5f;
-        float dt = q / count;
-        float result = 0f;
-        for (int i = 0; i < count; i++)
-            result += turnRadius * dt / CalculateTurnSpeed((i + 0.5f) * dt, startSpeed, endSpeed);
-        return Mathf.Max(result, 0.0001f);
+        return Mathf.Max(minimumTurnSpeed, baseSpeed + turnAccelerationAmount * Mathf.Sin(2f * theta)) * routeSpeedMultiplier;
     }
 
     private void CompleteReturnMovement()

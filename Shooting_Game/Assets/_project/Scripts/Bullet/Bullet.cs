@@ -30,7 +30,8 @@ public class Bullet : MonoBehaviour
     public GameManager GameManager => gameManager;
     public Shooter OwnerShooter => ownerShooter;
     public int OwnerPlayerIndex => ownerPlayerIndex;
-    public bool HasOwner => gameManager != null && ownerPlayerIndex >= 0;
+    public bool HasOwner => ownerShooter != null ||
+                            (gameManager != null && ownerPlayerIndex >= 0);
     public int RemainingLifetimeFrames => remainingLifetimeFrames;
     public Transform ImpactEffectsParent => impactEffectsParent;
     public Transform ImpactSoundsParent => impactSoundsParent;
@@ -132,7 +133,19 @@ public class Bullet : MonoBehaviour
 
     public void AddScoreToOwner(int amount)
     {
-        if (HasOwner)
+        if (amount <= 0)
+            return;
+
+        // 通常経路。Shooter内でスコア倍率を適用する。
+        if (ownerShooter != null)
+        {
+            ownerShooter.AddScore(amount);
+            return;
+        }
+
+        // 古いInitialize(manager, playerIndex)を使う弾との互換用。
+        // Shooterがないため、この経路では倍率を適用できない。
+        if (gameManager != null && ownerPlayerIndex >= 0)
             gameManager.AddScore(ownerPlayerIndex, amount);
     }
 
@@ -141,7 +154,16 @@ public class Bullet : MonoBehaviour
         if (enemyEffectId <= 0 || ownerShooter == null)
             return;
 
-        ownerShooter.SetExternalEffectMode(enemyEffectId - 1);
+        // ID 5は弾頭変更ではなく、次回以降のスコア倍率を+1する。
+        if (enemyEffectId == 5)
+        {
+            ownerShooter.IncreaseScoreMultiplier(1);
+            return;
+        }
+
+        // ID 1～4は従来どおり外部モード0～3へ変換する。
+        if (enemyEffectId >= 1 && enemyEffectId <= 4)
+            ownerShooter.ApplyElementarioWarhead(enemyEffectId - 1);
     }
 
     public void DestroyBullet()

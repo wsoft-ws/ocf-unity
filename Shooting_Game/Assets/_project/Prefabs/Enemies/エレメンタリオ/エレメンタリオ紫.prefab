@@ -281,8 +281,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f451e994d93240b2b9b450668c743b0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  effectId: 0
+  effectId: 5
   maxHealth: 10
   scoreValue: 100
+  destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0
+  spawnedDuringWave1: 0

@@ -9,40 +9,26 @@ public class Shooter : MonoBehaviour
     [SerializeField] private Camera shooterCamera;
     [SerializeField] private Bullet bulletPrefab;
 
-    [Tooltip("生成した弾を子オブジェクトにする親。未設定の場合はこのShooterを親にします。")]
     [SerializeField] private Transform bulletsParent;
-
-    [Tooltip("衝突時に生成したエフェクトを格納するシーン上の親オブジェクト")]
     [SerializeField] private Transform impactEffectsParent;
 
     [Header("特殊弾プレハブ")]
-    [Tooltip("外部IDが1のときに発射する分裂元弾。Bullet4を設定してください。")]
     [SerializeField] private Bullet splitBulletSourcePrefab;
-
-    [Tooltip("外部IDが2のときに発射する弾")]
     [SerializeField] private Bullet mode2BulletPrefab;
-
-    [Tooltip("外部IDが3のときに発射するホーミング弾。HBulletを設定してください。")]
     [SerializeField] private Bullet homingBulletPrefab;
-
-    [Tooltip("ホーミング弾の速度を割る定数。2なら通常速度の1/2になります。")]
     [SerializeField, Min(0.0001f)] private float homingBulletSpeedDivisor = 2f;
 
     [Header("外部値による発射変更")]
-    [Tooltip("外部から受信した値を保存します。-1なら通常処理です。")]
     [SerializeField] private int externalEffectMode = -1;
-
-    [Tooltip("外部値が0のときに適用するダメージ倍率")]
     [SerializeField, Min(0f)] private float mode0DamageMultiplier = 2f;
-
-    [Tooltip("外部値が1のときに適用するダメージ倍率")]
     [SerializeField, Min(0f)] private float mode1DamageMultiplier = 0.5f;
-
-    [Tooltip("外部値が2のとき、通常のクールダウン加算値に掛ける倍率")]
     [SerializeField, Min(0f)] private float mode2CooldownMultiplier = 1f / 3f;
 
+    [Header("スコア倍率")]
+    [Tooltip("獲得する基本スコアに掛ける値。初期値は10です。")]
+    [SerializeField, Min(0)] private int scoreMultiplier = 10;
+
     [Header("プレイヤー")]
-    [Tooltip("プレイヤーA=0、B=1、C=2")]
     [SerializeField, Range(0, 2)] private int playerIndex;
 
     [Header("Shuttleから割り当てられた状態")]
@@ -53,7 +39,6 @@ public class Shooter : MonoBehaviour
     [SerializeField] private string shuttleScreen = "center";
 
     [Header("デバッグ入力")]
-    [Tooltip("マウス左クリックによる発射を許可します。")]
     [SerializeField] private bool allowMouseFire = true;
 
     [Header("通常弾")]
@@ -79,6 +64,7 @@ public class Shooter : MonoBehaviour
     public float CurrentShotCount => currentShotCount;
     public bool CanFire => currentShotCount <= 0f;
     public int ExternalEffectMode => externalEffectMode;
+    public int ScoreMultiplier => scoreMultiplier;
 
     private void Awake()
     {
@@ -101,21 +87,53 @@ public class Shooter : MonoBehaviour
     {
         UpdateShotCount();
 
-        if (!allowMouseFire ||
-            !CanShootNow() ||
-            Mouse.current == null ||
+        if (!allowMouseFire || !CanShootNow() || Mouse.current == null ||
             !Mouse.current.leftButton.wasPressedThisFrame)
-        {
             return;
-        }
 
         ShootAtScreenPosition(Mouse.current.position.ReadValue());
     }
 
-    /// <summary>
-    /// session_prepareを受信したときにShuttleSessionControllerから呼ばれます。
-    /// 初期弾頭の設定ではelementarioを送信しません。
-    /// </summary>
+    public void AddScore(int baseScore)
+    {
+        if (baseScore <= 0 || gameManager == null)
+            return;
+
+        long multipliedScore = (long)baseScore * scoreMultiplier;
+        int finalScore = multipliedScore > int.MaxValue
+            ? int.MaxValue
+            : (int)multipliedScore;
+
+        gameManager.AddScore(playerIndex, finalScore);
+
+        int currentTotalScore = gameManager.GetScore(playerIndex);
+
+        Debug.Log(
+            $"スコア加算: Player={playerIndex}, " +
+            $"基本スコア={baseScore}, " +
+            $"倍率={scoreMultiplier}, " +
+            $"加算スコア={finalScore}, " +
+            $"現在の合計スコア={currentTotalScore}",
+            this);
+    }
+
+    public void IncreaseScoreMultiplier(int amount)
+    {
+        if (amount <= 0)
+            return;
+
+        scoreMultiplier = Mathf.Max(0, scoreMultiplier + amount);
+
+        Debug.Log(
+            $"Player {playerIndex}のスコア倍率が{scoreMultiplier}になりました。",
+            this);
+    }
+
+    public void ResetScoreMultiplier()
+    {
+        scoreMultiplier = 10;
+    }
+
     public void ConfigureShuttlePod(
         ShuttleSessionController controller,
         int assignedPodId,
@@ -129,62 +147,41 @@ public class Shooter : MonoBehaviour
         shuttleAimY = 0.5f;
         shuttleScreen = GetScreenNameForPlayer(playerIndex);
         ResetShotCount();
-
-        Debug.Log(
-            $"ShooterにPodを設定しました。Player={playerIndex}, Pod={podId}, Warhead={warheadId}",
-            this);
+        ResetScoreMultiplier();
     }
 
-    public void ReceiveShuttleAim(
-        ShuttleSessionController.AimEventData data)
+    public void ReceiveShuttleAim(ShuttleSessionController.AimEventData data)
     {
         if (data == null || data.podId != podId)
             return;
 
         shuttleAimValid = data.valid;
-
-        if (!data.valid)
-            return;
+        if (!data.valid) return;
 
         shuttleAimX = Mathf.Clamp01(data.x);
         shuttleAimY = Mathf.Clamp01(data.y);
         shuttleScreen = data.screen;
     }
 
-    public void ReceiveShuttleShot(
-        ShuttleSessionController.ShotEventData data)
+    public void ReceiveShuttleShot(ShuttleSessionController.ShotEventData data)
     {
-        if (data == null || data.podId != podId || !data.valid)
+        if (data == null || data.podId != podId || !data.valid ||
+            !IsScreenAssignedToThisShooter(data.screen) || !CanShootNow())
             return;
 
-        if (!IsScreenAssignedToThisShooter(data.screen))
-            return;
-
-        if (!CanShootNow())
-            return;
-
-        // shotに含まれるwarheadIdを、この発射へ確実に適用します。
         externalEffectMode = data.warheadId;
         shuttleAimValid = true;
         shuttleAimX = Mathf.Clamp01(data.x);
         shuttleAimY = Mathf.Clamp01(data.y);
         shuttleScreen = data.screen;
-
         ShootAtNormalizedPosition(shuttleAimX, shuttleAimY);
     }
 
-    /// <summary>
-    /// ローカルの弾頭状態だけを変更します。
-    /// 通信通知が必要なエレメンタリオ効果ではApplyElementarioWarheadを使用してください。
-    /// </summary>
     public void SetExternalEffectMode(int value)
     {
         externalEffectMode = value;
     }
 
-    /// <summary>
-    /// エレメンタリオによる弾頭変更を保存し、Shuttleへ通知します。
-    /// </summary>
     public void ApplyElementarioWarhead(int warheadId)
     {
         externalEffectMode = warheadId;
@@ -196,10 +193,7 @@ public class Shooter : MonoBehaviour
     public bool SetExternalPlayerId(int externalId)
     {
         int convertedIndex = externalId - 1;
-
-        if (convertedIndex < 0 || convertedIndex > 2)
-            return false;
-
+        if (convertedIndex < 0 || convertedIndex > 2) return false;
         playerIndex = convertedIndex;
         return true;
     }
@@ -211,40 +205,28 @@ public class Shooter : MonoBehaviour
 
     private bool CanShootNow()
     {
-        return gameManager != null &&
-               gameManager.CanShoot &&
-               shooterCamera != null &&
-               shooterCamera.isActiveAndEnabled &&
-               CanFire;
+        return gameManager != null && gameManager.CanShoot &&
+               shooterCamera != null && shooterCamera.isActiveAndEnabled && CanFire;
     }
 
     private void ShootAtNormalizedPosition(float x, float y)
     {
-        if (shooterCamera == null)
-            return;
+        if (shooterCamera == null) return;
 
-        Rect pixelRect = shooterCamera.pixelRect;
-        Vector2 screenPosition = new Vector2(
-            pixelRect.xMin + Mathf.Clamp01(x) * pixelRect.width,
-            pixelRect.yMin + Mathf.Clamp01(y) * pixelRect.height);
-
-        ShootAtScreenPosition(screenPosition);
+        Rect rect = shooterCamera.pixelRect;
+        ShootAtScreenPosition(new Vector2(
+            rect.xMin + Mathf.Clamp01(x) * rect.width,
+            rect.yMin + Mathf.Clamp01(y) * rect.height));
     }
 
     private void ShootAtScreenPosition(Vector2 screenPosition)
     {
-        if (!CanShootNow())
-            return;
+        if (!CanShootNow()) return;
 
         Bullet selectedPrefab = SelectNormalBulletPrefab();
+        if (selectedPrefab == null) return;
 
-        if (selectedPrefab == null)
-            return;
-
-        Ray ray = shooterCamera.ScreenPointToRay(screenPosition);
-        Vector3 direction = ray.direction.normalized;
-        float damageMultiplier = GetDamageMultiplier();
-
+        Vector3 direction = shooterCamera.ScreenPointToRay(screenPosition).direction.normalized;
         Bullet bullet = Instantiate(
             selectedPrefab,
             shooterCamera.transform.position + spawnOffset,
@@ -253,65 +235,37 @@ public class Shooter : MonoBehaviour
 
         bullet.Initialize(gameManager, playerIndex, this);
         bullet.SetImpactEffectsParent(impactEffectsParent);
-        bullet.SetDamageMultiplier(damageMultiplier);
+        bullet.SetDamageMultiplier(GetDamageMultiplier());
 
         if (bullet is Bullet4 splitSourceBullet)
-        {
-            splitSourceBullet.SetSplitVelocitySettings(
-                bulletSpeed,
-                Vector3.zero);
-        }
+            splitSourceBullet.SetSplitVelocitySettings(bulletSpeed, Vector3.zero);
 
-        float selectedBulletSpeed = bulletSpeed;
+        float speed = externalEffectMode == 3
+            ? bulletSpeed / Mathf.Max(0.0001f, homingBulletSpeedDivisor)
+            : bulletSpeed;
 
-        if (externalEffectMode == 3)
-        {
-            selectedBulletSpeed =
-                bulletSpeed / Mathf.Max(0.0001f, homingBulletSpeedDivisor);
-        }
-
-        SetBulletVelocity(
-            bullet.GetComponent<Rigidbody>(),
-            direction,
-            selectedBulletSpeed);
-
+        SetBulletVelocity(bullet.GetComponent<Rigidbody>(), direction, speed);
         PlayShotSound();
         AddShotCount();
     }
 
     private float GetDamageMultiplier()
     {
-        if (externalEffectMode == 0)
-            return Mathf.Max(0f, mode0DamageMultiplier);
-
-        if (externalEffectMode == 1)
-            return Mathf.Max(0f, mode1DamageMultiplier);
-
+        if (externalEffectMode == 0) return Mathf.Max(0f, mode0DamageMultiplier);
+        if (externalEffectMode == 1) return Mathf.Max(0f, mode1DamageMultiplier);
         return 1f;
     }
 
     private Bullet SelectNormalBulletPrefab()
     {
-        if (externalEffectMode == 1 && splitBulletSourcePrefab != null)
-            return splitBulletSourcePrefab;
-
-        if (externalEffectMode == 2 && mode2BulletPrefab != null)
-            return mode2BulletPrefab;
-
-        if (externalEffectMode == 3 && homingBulletPrefab != null)
-            return homingBulletPrefab;
-
+        if (externalEffectMode == 1 && splitBulletSourcePrefab != null) return splitBulletSourcePrefab;
+        if (externalEffectMode == 2 && mode2BulletPrefab != null) return mode2BulletPrefab;
+        if (externalEffectMode == 3 && homingBulletPrefab != null) return homingBulletPrefab;
         return bulletPrefab;
     }
 
     private void UpdateShotCount()
     {
-        if (currentShotCount <= 0f)
-        {
-            currentShotCount = 0f;
-            return;
-        }
-
         currentShotCount = Mathf.Max(
             0f,
             currentShotCount - countDecreasePerSecond * Time.deltaTime);
@@ -319,12 +273,10 @@ public class Shooter : MonoBehaviour
 
     private void AddShotCount()
     {
-        float addedCount = addedCountPattern1;
-
+        float amount = addedCountPattern1;
         if (externalEffectMode == 2)
-            addedCount *= Mathf.Max(0f, mode2CooldownMultiplier);
-
-        currentShotCount += Mathf.Max(0f, addedCount);
+            amount *= Mathf.Max(0f, mode2CooldownMultiplier);
+        currentShotCount += Mathf.Max(0f, amount);
     }
 
     private bool IsScreenAssignedToThisShooter(string screen)
@@ -351,7 +303,6 @@ public class Shooter : MonoBehaviour
         if (shotAudioSource == null)
         {
             shotAudioSource = GetComponent<AudioSource>();
-
             if (shotAudioSource == null)
                 shotAudioSource = gameObject.AddComponent<AudioSource>();
         }
@@ -368,35 +319,24 @@ public class Shooter : MonoBehaviour
 
     private void PlayShotSound()
     {
-        if (shotSound == null)
-            return;
-
+        if (shotSound == null) return;
         SetupShotAudioSource();
-
-        if (shotAudioSource != null)
-            shotAudioSource.PlayOneShot(shotSound, shotSoundVolume);
+        shotAudioSource.PlayOneShot(shotSound, shotSoundVolume);
     }
 
-    private static void SetBulletVelocity(
-        Rigidbody body,
-        Vector3 direction,
-        float speed)
+    private static void SetBulletVelocity(Rigidbody body, Vector3 direction, float speed)
     {
-        if (body == null)
-            return;
-
+        if (body == null) return;
         Vector3 velocity = direction * speed;
         Bullet bullet = body.GetComponent<Bullet>();
-
-        if (bullet != null)
-            bullet.SetTravelVelocity(velocity);
-        else
-            body.linearVelocity = velocity;
+        if (bullet != null) bullet.SetTravelVelocity(velocity);
+        else body.linearVelocity = velocity;
     }
 
     private void OnValidate()
     {
         playerIndex = Mathf.Clamp(playerIndex, 0, 2);
+        scoreMultiplier = Mathf.Max(0, scoreMultiplier);
         mode0DamageMultiplier = Mathf.Max(0f, mode0DamageMultiplier);
         mode1DamageMultiplier = Mathf.Max(0f, mode1DamageMultiplier);
         mode2CooldownMultiplier = Mathf.Max(0f, mode2CooldownMultiplier);

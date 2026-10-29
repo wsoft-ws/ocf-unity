@@ -30,18 +30,18 @@ public class Enemy : MonoBehaviour
     public int CurrentHealth => currentHealth;
     public int MaxHealth => maxHealth;
 
-    private GameManager gameManager;
+    private GameManager enemyGameManager;
 
     protected virtual void Awake()
     {
         currentHealth = maxHealth;
         isDead = false;
 
-        gameManager = FindFirstObjectByType<GameManager>();
+        enemyGameManager = FindFirstObjectByType<GameManager>();
 
         spawnedDuringWave1 =
-            gameManager != null &&
-            gameManager.CurrentState == GameManager.GameState.Wave1;
+            enemyGameManager != null &&
+            enemyGameManager.CurrentState == GameManager.GameState.Wave1;
     }
 
     protected virtual void Update()
@@ -54,12 +54,12 @@ public class Enemy : MonoBehaviour
         if (isDead ||
             !destroyWave1EnemyAtWave3 ||
             !spawnedDuringWave1 ||
-            gameManager == null)
+            enemyGameManager == null)
         {
             return;
         }
 
-        if (gameManager.CurrentState != GameManager.GameState.Wave3)
+        if (enemyGameManager.CurrentState != GameManager.GameState.Wave3)
             return;
 
         RemoveForWaveChange();

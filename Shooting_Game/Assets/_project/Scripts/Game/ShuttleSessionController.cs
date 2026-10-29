@@ -12,11 +12,15 @@ using UnityEngine.Events;
 
 /// <summary>
 /// ShuttleとUnityのセッション通信を管理します。
-/// TCP/5001: ND-JSONによるセッション制御
-/// UDP/5001: aim/shotのリアルタイム受信
 ///
-/// UnityがTCP/UDPの待受側になる実装です。
-/// GameManagerには public bool StartPreparedSession() を追加してください。
+/// TCP:
+///   shuttle.exeが待受側です。
+///   UnityからShuttleのTCPポートへ接続します。
+///
+/// UDP:
+///   必要な場合だけUnity側の別ポートで受信します。
+///   shuttle.exeと同じPCで動かす場合、Shuttleが使用中のUDP/5001を
+///   Unity側の受信ポートとして使用することはできません。
 /// </summary>
 public sealed class ShuttleSessionController : MonoBehaviour
 {
@@ -55,47 +59,66 @@ public sealed class ShuttleSessionController : MonoBehaviour
     [SerializeField] private GameManager gameManager;
     [SerializeField] private Shooter[] shooters = new Shooter[3];
 
-    [Header("待受設定")]
-    [SerializeField, Min(1)] private int tcpPort = 5001;
-    [SerializeField, Min(1)] private int udpPort = 5001;
-    [SerializeField] private bool startListeningOnEnable = true;
+    [Header("ShuttleへのTCP接続")]
+    [Tooltip("shuttle.exeが同じPCなら127.0.0.1を指定します。")]
+    [SerializeField] private string shuttleHost = "127.0.0.1";
 
-    [Header("セッション開始")]
-    [Tooltip("session_prepareの設定完了後、session_readyを返してゲームを開始します。")]
+    [SerializeField, Min(1)] private int shuttleTcpPort = 5001;
+
+    [Tooltip("TCP切断後に自動で再接続します。")]
+    [SerializeField] private bool reconnectTcpAutomatically = true;
+
+    [SerializeField, Min(0.1f)] private float reconnectIntervalSeconds = 1f;
+
+    [Header("Unity側のUDP受信")]
+    [Tooltip("Shuttleがaim/shotをUDPでUnityへ送る場合だけ有効にします。")]
+    [SerializeField] private bool enableUdpReceive;
+
+    [Tooltip("Unityが受信に使用するポート。Shuttleが使用中の5001とは別のポートにしてください。")]
+    [SerializeField, Min(1)] private int unityUdpReceivePort = 5002;
+
+    [Header("自動開始")]
+    [SerializeField] private bool startConnectionOnEnable = true;
+
+    [Tooltip("session_prepareの設定完了後、ゲームを開始します。")]
     [SerializeField] private bool startGameAfterPrepare = true;
 
     [Header("受信イベント")]
     [Tooltip("playerIndex, podId, warheadId")]
     [SerializeField] private WarheadPreparedEvent onWarheadPrepared = new WarheadPreparedEvent();
-
-    [Tooltip("AimEventDataを渡します。")]
     [SerializeField] private AimReceivedEvent onAimReceived = new AimReceivedEvent();
-
-    [Tooltip("ShotEventDataを渡します。")]
     [SerializeField] private ShotReceivedEvent onShotReceived = new ShotReceivedEvent();
 
     [Header("現在の通信状態")]
-    [SerializeField] private bool isListening;
+    [SerializeField] private bool isRunning;
     [SerializeField] private bool tcpConnected;
+    [SerializeField] private bool udpReceiving;
     [SerializeField] private int currentSessionId = -1;
     [SerializeField] private int connectedPodCount;
+    [SerializeField] private string connectedTcpEndpoint;
     [SerializeField, TextArea] private string lastCommunicationError;
 
-    public bool IsListening => isListening;
+    public bool IsListening => isRunning;
+    public bool IsRunning => isRunning;
     public bool TcpConnected => tcpConnected;
+    public bool UdpReceiving => udpReceiving;
     public int CurrentSessionId => currentSessionId;
 
-    private readonly ConcurrentQueue<Action> mainThreadActions = new ConcurrentQueue<Action>();
-    private readonly Dictionary<int, PodRuntimeState> podsById = new Dictionary<int, PodRuntimeState>();
+    private readonly ConcurrentQueue<Action> mainThreadActions =
+        new ConcurrentQueue<Action>();
+
+    private readonly Dictionary<int, PodRuntimeState> podsById =
+        new Dictionary<int, PodRuntimeState>();
+
     private readonly object tcpSendLock = new object();
+    private readonly object tcpClientLock = new object();
 
     private CancellationTokenSource cancellation;
-    private TcpListener tcpListener;
     private TcpClient tcpClient;
     private StreamReader tcpReader;
     private StreamWriter tcpWriter;
     private UdpClient udpClient;
-    private Task tcpAcceptTask;
+    private Task tcpConnectionTask;
     private Task udpReceiveTask;
 
     private void Awake()
@@ -109,7 +132,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     private void OnEnable()
     {
-        if (startListeningOnEnable)
+        if (startConnectionOnEnable)
             StartListening();
     }
 
@@ -138,111 +161,147 @@ public sealed class ShuttleSessionController : MonoBehaviour
         StopListening();
     }
 
+    /// <summary>
+    /// 既存シーンとの互換性のため名前を維持しています。
+    /// 実際には待受開始ではなく、ShuttleへのTCP接続を開始します。
+    /// </summary>
     public void StartListening()
     {
-        if (isListening)
+        if (isRunning)
             return;
 
         cancellation = new CancellationTokenSource();
+        isRunning = true;
+        tcpConnected = false;
+        udpReceiving = false;
+        connectedTcpEndpoint = string.Empty;
+        lastCommunicationError = string.Empty;
 
-        try
-        {
-            tcpListener = new TcpListener(IPAddress.Any, tcpPort);
-            tcpListener.Start();
+        tcpConnectionTask = ConnectTcpLoopAsync(cancellation.Token);
 
-            udpClient = new UdpClient(udpPort);
+        if (enableUdpReceive)
+            TryStartUdpReceiver(cancellation.Token);
 
-            isListening = true;
-            lastCommunicationError = string.Empty;
-
-            tcpAcceptTask = AcceptTcpClientsAsync(cancellation.Token);
-            udpReceiveTask = ReceiveUdpAsync(cancellation.Token);
-
-            Debug.Log($"Shuttle通信待受を開始しました。TCP/{tcpPort}, UDP/{udpPort}", this);
-        }
-        catch (Exception exception)
-        {
-            lastCommunicationError = exception.Message;
-            Debug.LogError($"Shuttle通信待受の開始に失敗しました: {exception}", this);
-            StopListening();
-        }
+        Debug.Log(
+            $"Shuttleへの接続処理を開始しました。TCP={shuttleHost}:{shuttleTcpPort}, " +
+            $"UDP受信={(enableUdpReceive ? unityUdpReceivePort.ToString() : "無効")}",
+            this);
     }
 
     public void StopListening()
     {
-        if (!isListening && cancellation == null)
+        if (!isRunning && cancellation == null)
             return;
 
-        isListening = false;
+        isRunning = false;
         tcpConnected = false;
+        udpReceiving = false;
+        connectedTcpEndpoint = string.Empty;
 
         try { cancellation?.Cancel(); } catch { }
         try { udpClient?.Close(); } catch { }
-        try { tcpReader?.Dispose(); } catch { }
-        try { tcpWriter?.Dispose(); } catch { }
-        try { tcpClient?.Close(); } catch { }
-        try { tcpListener?.Stop(); } catch { }
+
+        CloseCurrentTcpConnection();
 
         udpClient = null;
-        tcpReader = null;
-        tcpWriter = null;
-        tcpClient = null;
-        tcpListener = null;
 
-        cancellation?.Dispose();
+        try { cancellation?.Dispose(); } catch { }
         cancellation = null;
     }
 
-    private async Task AcceptTcpClientsAsync(CancellationToken token)
+    public void RestartConnection()
+    {
+        StopListening();
+        StartListening();
+    }
+
+    private async Task ConnectTcpLoopAsync(CancellationToken token)
     {
         while (!token.IsCancellationRequested)
         {
             try
             {
-                TcpClient accepted = await tcpListener.AcceptTcpClientAsync();
+                TcpClient client = new TcpClient();
+                client.NoDelay = true;
 
-                CloseCurrentTcpClient();
-                tcpClient = accepted;
-                tcpClient.NoDelay = true;
+                await client.ConnectAsync(shuttleHost, shuttleTcpPort);
 
-                NetworkStream stream = tcpClient.GetStream();
-                tcpReader = new StreamReader(stream, new UTF8Encoding(false));
-                tcpWriter = new StreamWriter(stream, new UTF8Encoding(false))
+                if (token.IsCancellationRequested)
+                {
+                    client.Close();
+                    break;
+                }
+
+                NetworkStream stream = client.GetStream();
+                StreamReader reader = new StreamReader(
+                    stream,
+                    new UTF8Encoding(false));
+
+                StreamWriter writer = new StreamWriter(
+                    stream,
+                    new UTF8Encoding(false))
                 {
                     AutoFlush = true,
                     NewLine = "\n"
                 };
 
-                tcpConnected = true;
-                EnqueueMainThread(() => Debug.Log("ShuttleのTCP接続を受け付けました。", this));
+                lock (tcpClientLock)
+                {
+                    CloseCurrentTcpConnectionWithoutLock();
+                    tcpClient = client;
+                    tcpReader = reader;
+                    tcpWriter = writer;
+                    tcpConnected = true;
+                    connectedTcpEndpoint = $"{shuttleHost}:{shuttleTcpPort}";
+                }
 
-                await ReceiveTcpLinesAsync(token);
+                lastCommunicationError = string.Empty;
+
+                EnqueueMainThread(() =>
+                    Debug.Log(
+                        $"ShuttleへTCP接続しました。{shuttleHost}:{shuttleTcpPort}",
+                        this));
+
+                await ReceiveTcpLinesAsync(reader, token);
             }
             catch (ObjectDisposedException) when (token.IsCancellationRequested)
             {
                 break;
             }
-            catch (SocketException) when (token.IsCancellationRequested)
+            catch (SocketException exception)
             {
-                break;
+                if (!token.IsCancellationRequested)
+                    ReportConnectionFailure(exception);
+            }
+            catch (IOException exception)
+            {
+                if (!token.IsCancellationRequested)
+                    ReportConnectionFailure(exception);
             }
             catch (Exception exception)
             {
-                ReportBackgroundError("TCP通信エラー", exception);
-                await DelayAfterError(token);
+                if (!token.IsCancellationRequested)
+                    ReportBackgroundError("TCP通信エラー", exception);
             }
             finally
             {
-                CloseCurrentTcpClient();
+                CloseCurrentTcpConnection();
             }
+
+            if (!reconnectTcpAutomatically || token.IsCancellationRequested)
+                break;
+
+            await DelaySeconds(reconnectIntervalSeconds, token);
         }
     }
 
-    private async Task ReceiveTcpLinesAsync(CancellationToken token)
+    private async Task ReceiveTcpLinesAsync(
+        StreamReader reader,
+        CancellationToken token)
     {
-        while (!token.IsCancellationRequested && tcpClient != null && tcpClient.Connected)
+        while (!token.IsCancellationRequested)
         {
-            string line = await tcpReader.ReadLineAsync();
+            string line = await reader.ReadLineAsync();
 
             if (line == null)
                 break;
@@ -254,9 +313,33 @@ public sealed class ShuttleSessionController : MonoBehaviour
         }
     }
 
+    private void TryStartUdpReceiver(CancellationToken token)
+    {
+        try
+        {
+            udpClient = new UdpClient(unityUdpReceivePort);
+            udpReceiving = true;
+            udpReceiveTask = ReceiveUdpAsync(token);
+
+            Debug.Log(
+                $"UnityのUDP受信を開始しました。UDP/{unityUdpReceivePort}",
+                this);
+        }
+        catch (Exception exception)
+        {
+            udpReceiving = false;
+            lastCommunicationError =
+                $"UDP/{unityUdpReceivePort}: {exception.Message}";
+
+            Debug.LogError(
+                $"UnityのUDP受信開始に失敗しました。UDP/{unityUdpReceivePort}\n{exception}",
+                this);
+        }
+    }
+
     private async Task ReceiveUdpAsync(CancellationToken token)
     {
-        while (!token.IsCancellationRequested)
+        while (!token.IsCancellationRequested && udpClient != null)
         {
             try
             {
@@ -276,8 +359,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
             }
             catch (Exception exception)
             {
-                ReportBackgroundError("UDP通信エラー", exception);
-                await DelayAfterError(token);
+                if (!token.IsCancellationRequested)
+                    ReportBackgroundError("UDP通信エラー", exception);
+
+                await DelaySeconds(0.5f, token);
             }
         }
     }
@@ -290,7 +375,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
             if (header == null || string.IsNullOrWhiteSpace(header.type))
             {
-                Debug.LogWarning($"typeがないJSONを破棄しました: {json}", this);
+                EnqueueMainThread(() =>
+                    Debug.LogWarning($"typeがないJSONを破棄しました: {json}", this));
                 return;
             }
 
@@ -299,10 +385,14 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 case "session_prepare":
                     if (!receivedByTcp)
                     {
-                        Debug.LogWarning("session_prepareをUDPで受信したため破棄しました。", this);
+                        EnqueueMainThread(() =>
+                            Debug.LogWarning(
+                                "session_prepareをUDPで受信したため破棄しました。",
+                                this));
                         return;
                     }
-                    HandleSessionPrepare(JsonUtility.FromJson<SessionPrepareMessage>(json));
+                    HandleSessionPrepare(
+                        JsonUtility.FromJson<SessionPrepareMessage>(json));
                     break;
 
                 case "aim":
@@ -315,21 +405,25 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
                 case "session_end_ack":
                     if (!receivedByTcp)
-                    {
-                        Debug.LogWarning("session_end_ackをUDPで受信したため破棄しました。", this);
                         return;
-                    }
-                    HandleSessionEndAck(JsonUtility.FromJson<SessionEndAckMessage>(json));
+                    HandleSessionEndAck(
+                        JsonUtility.FromJson<SessionEndAckMessage>(json));
                     break;
 
                 default:
-                    Debug.LogWarning($"未対応のメッセージtypeです: {header.type}", this);
+                    EnqueueMainThread(() =>
+                        Debug.LogWarning(
+                            $"未対応のメッセージtypeです: {header.type}",
+                            this));
                     break;
             }
         }
         catch (Exception exception)
         {
-            Debug.LogError($"受信JSONの解析に失敗しました。JSON: {json}\n{exception}", this);
+            EnqueueMainThread(() =>
+                Debug.LogError(
+                    $"受信JSONの解析に失敗しました。JSON: {json}\n{exception}",
+                    this));
         }
     }
 
@@ -346,7 +440,9 @@ public sealed class ShuttleSessionController : MonoBehaviour
             ResetSessionState();
             currentSessionId = message.sid;
 
-            PodPrepareData[] receivedPods = message.pods ?? Array.Empty<PodPrepareData>();
+            PodPrepareData[] receivedPods =
+                message.pods ?? Array.Empty<PodPrepareData>();
+
             int count = Mathf.Min(3, receivedPods.Length);
 
             for (int playerIndex = 0; playerIndex < count; playerIndex++)
@@ -364,10 +460,20 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 };
 
                 podsById.Add(state.PodId, state);
+
                 Shooter shooter = FindShooterByPlayerIndex(state.PlayerIndex);
                 if (shooter != null)
-                    shooter.ConfigureShuttlePod(this, state.PodId, state.WarheadId);
-                onWarheadPrepared.Invoke(state.PlayerIndex, state.PodId, state.WarheadId);
+                {
+                    shooter.ConfigureShuttlePod(
+                        this,
+                        state.PodId,
+                        state.WarheadId);
+                }
+
+                onWarheadPrepared.Invoke(
+                    state.PlayerIndex,
+                    state.PodId,
+                    state.WarheadId);
             }
 
             connectedPodCount = podsById.Count;
@@ -394,6 +500,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 return;
 
             pod.LastAimSequence = message.seq;
+
             AimEventData eventData = new AimEventData
             {
                 podId = pod.PodId,
@@ -402,9 +509,11 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 screen = NormalizeScreen(message.screen),
                 valid = message.valid
             };
+
             Shooter shooter = FindShooterByPodId(pod.PodId);
             if (shooter != null)
                 shooter.ReceiveShuttleAim(eventData);
+
             onAimReceived.Invoke(eventData);
         });
     }
@@ -439,9 +548,11 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 screen = NormalizeScreen(message.screen),
                 valid = message.valid
             };
+
             Shooter shooter = FindShooterByPodId(pod.PodId);
             if (shooter != null)
                 shooter.ReceiveShuttleShot(eventData);
+
             onShotReceived.Invoke(eventData);
         });
     }
@@ -455,12 +566,17 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
             if (message.success)
             {
-                Debug.Log($"セッション終了がShuttleに承認されました。sid={message.sid}", this);
+                Debug.Log(
+                    $"セッション終了がShuttleに承認されました。sid={message.sid}",
+                    this);
                 ResetSessionState();
             }
             else
             {
-                Debug.LogError($"セッション終了登録に失敗しました。sid={message.sid}, error={message.error}", this);
+                Debug.LogError(
+                    $"セッション終了登録に失敗しました。sid={message.sid}, " +
+                    $"error={message.error}",
+                    this);
             }
         });
     }
@@ -473,11 +589,13 @@ public sealed class ShuttleSessionController : MonoBehaviour
             return;
         }
 
-        // GameManager側に public bool StartPreparedSession() を追加すると呼び出される。
-        // SendMessageを使うことで、メソッド追加前でもこのファイル単体はコンパイルできる。
-        gameManager.SendMessage(
-            "StartPreparedSession",
-            SendMessageOptions.DontRequireReceiver);
+        bool started = gameManager.StartPreparedSession();
+        if (!started)
+        {
+            Debug.LogWarning(
+                "GameManagerは現在の状態ではセッションを開始できませんでした。",
+                this);
+        }
     }
 
     public void SendElementario(int podId, int newWarheadId)
@@ -487,15 +605,13 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
         pod.WarheadId = Mathf.Max(0, newWarheadId);
 
-        ElementarioMessage message = new ElementarioMessage
+        SendTcpJson(new ElementarioMessage
         {
             type = "elementario",
             sid = currentSessionId,
             podId = podId,
             warheadId = pod.WarheadId
-        };
-
-        SendTcpJson(message);
+        });
     }
 
     public void RecordShotHit(int podId, string hitKind)
@@ -505,7 +621,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
         pod.ShotsHit++;
 
-        string normalizedKind = string.IsNullOrWhiteSpace(hitKind) ? "unknown" : hitKind.Trim();
+        string normalizedKind = string.IsNullOrWhiteSpace(hitKind)
+            ? "unknown"
+            : hitKind.Trim();
+
         if (pod.HitCounts.TryGetValue(normalizedKind, out int count))
             pod.HitCounts[normalizedKind] = count + 1;
         else
@@ -532,6 +651,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
         foreach (PodRuntimeState pod in podsById.Values)
         {
             List<HitCountData> hits = new List<HitCountData>();
+
             foreach (KeyValuePair<string, int> pair in pod.HitCounts)
             {
                 hits.Add(new HitCountData
@@ -555,27 +675,23 @@ public sealed class ShuttleSessionController : MonoBehaviour
             });
         }
 
-        SessionEndMessage message = new SessionEndMessage
+        SendTcpJson(new SessionEndMessage
         {
             type = "session_end",
             sid = currentSessionId,
             reason = reason == "error" ? "error" : "completed",
             pods = results.ToArray()
-        };
-
-        SendTcpJson(message);
+        });
     }
 
     private void SendSessionReady(int sid, bool success)
     {
-        SessionReadyMessage message = new SessionReadyMessage
+        SendTcpJson(new SessionReadyMessage
         {
             type = "session_ready",
             sid = sid,
             success = success
-        };
-
-        SendTcpJson(message);
+        });
     }
 
     private void SendTcpJson(object message)
@@ -591,15 +707,22 @@ public sealed class ShuttleSessionController : MonoBehaviour
             {
                 try
                 {
-                    if (!tcpConnected || tcpWriter == null)
+                    StreamWriter writer;
+
+                    lock (tcpClientLock)
+                        writer = tcpWriter;
+
+                    if (!tcpConnected || writer == null)
                     {
                         EnqueueMainThread(() =>
-                            Debug.LogWarning($"TCP未接続のため送信できませんでした: {json}", this));
+                            Debug.LogWarning(
+                                $"TCP未接続のため送信できませんでした: {json}",
+                                this));
                         return;
                     }
 
-                    tcpWriter.WriteLine(json);
-                    tcpWriter.Flush();
+                    writer.WriteLine(json);
+                    writer.Flush();
                 }
                 catch (Exception exception)
                 {
@@ -609,20 +732,31 @@ public sealed class ShuttleSessionController : MonoBehaviour
         });
     }
 
-
     private Shooter FindShooterByPlayerIndex(int playerIndex)
     {
-        if (shooters == null) return null;
+        if (shooters == null)
+            return null;
+
         foreach (Shooter shooter in shooters)
-            if (shooter != null && shooter.PlayerIndex == playerIndex) return shooter;
+        {
+            if (shooter != null && shooter.PlayerIndex == playerIndex)
+                return shooter;
+        }
+
         return null;
     }
 
     private Shooter FindShooterByPodId(int podId)
     {
-        if (shooters == null) return null;
+        if (shooters == null)
+            return null;
+
         foreach (Shooter shooter in shooters)
-            if (shooter != null && shooter.PodId == podId) return shooter;
+        {
+            if (shooter != null && shooter.PodId == podId)
+                return shooter;
+        }
+
         return null;
     }
 
@@ -656,12 +790,21 @@ public sealed class ShuttleSessionController : MonoBehaviour
         currentSessionId = -1;
     }
 
-    private void CloseCurrentTcpClient()
+    private void CloseCurrentTcpConnection()
+    {
+        lock (tcpClientLock)
+            CloseCurrentTcpConnectionWithoutLock();
+    }
+
+    private void CloseCurrentTcpConnectionWithoutLock()
     {
         tcpConnected = false;
+        connectedTcpEndpoint = string.Empty;
+
         try { tcpReader?.Dispose(); } catch { }
         try { tcpWriter?.Dispose(); } catch { }
         try { tcpClient?.Close(); } catch { }
+
         tcpReader = null;
         tcpWriter = null;
         tcpClient = null;
@@ -673,22 +816,49 @@ public sealed class ShuttleSessionController : MonoBehaviour
             mainThreadActions.Enqueue(action);
     }
 
+    private void ReportConnectionFailure(Exception exception)
+    {
+        string message =
+            $"Shuttleへ接続できません。{shuttleHost}:{shuttleTcpPort} - " +
+            exception.Message;
+
+        lastCommunicationError = message;
+
+        EnqueueMainThread(() =>
+            Debug.LogWarning(message, this));
+    }
+
     private void ReportBackgroundError(string title, Exception exception)
     {
         string message = $"{title}: {exception.Message}";
         lastCommunicationError = message;
-        EnqueueMainThread(() => Debug.LogError($"{message}\n{exception}", this));
+
+        EnqueueMainThread(() =>
+            Debug.LogError($"{message}\n{exception}", this));
     }
 
-    private static async Task DelayAfterError(CancellationToken token)
+    private static async Task DelaySeconds(
+        float seconds,
+        CancellationToken token)
     {
         try
         {
-            await Task.Delay(500, token);
+            int milliseconds = Mathf.Max(1, Mathf.RoundToInt(seconds * 1000f));
+            await Task.Delay(milliseconds, token);
         }
         catch (OperationCanceledException)
         {
         }
+    }
+
+    private void OnValidate()
+    {
+        shuttleTcpPort = Mathf.Clamp(shuttleTcpPort, 1, 65535);
+        unityUdpReceivePort = Mathf.Clamp(unityUdpReceivePort, 1, 65535);
+        reconnectIntervalSeconds = Mathf.Max(0.1f, reconnectIntervalSeconds);
+
+        if (string.IsNullOrWhiteSpace(shuttleHost))
+            shuttleHost = "127.0.0.1";
     }
 
     private sealed class PodRuntimeState
@@ -701,7 +871,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
         public int ShotsFired;
         public int ShotsHit;
         public readonly HashSet<int> ProcessedShotIds = new HashSet<int>();
-        public readonly Dictionary<string, int> HitCounts = new Dictionary<string, int>();
+        public readonly Dictionary<string, int> HitCounts =
+            new Dictionary<string, int>();
     }
 
     [Serializable]

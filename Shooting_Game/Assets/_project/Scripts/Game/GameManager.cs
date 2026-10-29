@@ -18,6 +18,11 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject gameScreen;
     [SerializeField] private GameObject resultScreen;
 
+    [Header("Shuttle通信")]
+    [SerializeField] private ShuttleSessionController shuttleSessionController;
+    [Tooltip("Spaceキーによるデバッグ開始を許可します。")]
+    [SerializeField] private bool allowKeyboardStart = true;
+
     [Header("WAVE時間")]
     [SerializeField] private float wave1Duration = 60f;
     [SerializeField] private float wave2Duration = 120f;
@@ -34,18 +39,10 @@ public class GameManager : MonoBehaviour
     [SerializeField, Min(0.01f)] private float ascentDuration = 3f;
 
     [Header("BGM")]
-    [Tooltip("準備画面から開始上昇が完了するまで再生するBGM")]
     [SerializeField] private AudioClip preparationBackgroundMusic;
-
-    [Tooltip("開始上昇完了後から最後の降下完了まで再生するBGM")]
     [SerializeField] private AudioClip gameBackgroundMusic;
-
-    [Tooltip("最後の降下完了後、リザルト画面で再生するBGM")]
     [SerializeField] private AudioClip resultBackgroundMusic;
-
-    [Tooltip("BGM再生に使用するAudioSource。未設定の場合はGameManagerに自動追加します。")]
     [SerializeField] private AudioSource backgroundMusicSource;
-
     [SerializeField, Range(0f, 1f)] private float backgroundMusicVolume = 1f;
     [SerializeField] private bool loopPreparationBackgroundMusic = true;
     [SerializeField] private bool loopGameBackgroundMusic = true;
@@ -53,7 +50,6 @@ public class GameManager : MonoBehaviour
 
     [Header("終了時の下降")]
     [SerializeField] private float resultY = -10f;
-    [Tooltip("旋回時間T = 下降時間 × a。したがって下降時間はT/aになります。")]
     [SerializeField, Range(0.01f, 1f)] private float returnArcDescentTimeRatio = 1f;
 
     [Header("カメラ")]
@@ -62,7 +58,13 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Transform cameraB;
     [SerializeField] private Transform cameraC;
     [SerializeField] private float cameraLocalHeight;
-    [SerializeField, Range(0, 2)] private int currentCameraIndex = 1;
+
+    [Header("3画面同時出力")]
+    [Tooltip("起動時にDisplay 2以降を有効化します。")]
+    [SerializeField] private bool activateAdditionalDisplays = true;
+
+    [Tooltip("AudioListenerを有効にするカメラ。通常は中央のCamera Bを指定します。")]
+    [SerializeField] private Transform audioListenerCamera;
 
     [Header("ゲーム中表示")]
     [SerializeField] private TMP_Text[] remainingTimeTexts = new TMP_Text[3];
@@ -80,6 +82,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float totalRemainingTime;
     [SerializeField] private float waveRemainingTime;
     [SerializeField] private int[] scores = new int[3];
+    [SerializeField] private bool sessionEndSent;
 
     public GameState CurrentState => currentState;
     public bool CanShoot => IsWave(currentState) || IsTurning(currentState);
@@ -102,12 +105,17 @@ public class GameManager : MonoBehaviour
             enabled = false;
             return;
         }
+
+        if (shuttleSessionController == null)
+            shuttleSessionController = FindFirstObjectByType<ShuttleSessionController>();
+
         routeOrigin = cameraParent.position;
         gameplayY = routeOrigin.y;
         initialRotation = cameraParent.rotation;
         SetupBackgroundMusicSource();
         ApplyCameraLocalTransforms();
-        ApplySelectedCamera();
+        ConfigureThreeDisplays();
+        ConfigureAudioListeners();
     }
 
     private void OnValidate()
@@ -121,46 +129,89 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
         CheckReset();
-        CheckCameraSwitch();
         if (currentScreen == GameScreen.Preparation) CheckStart();
-        else if (currentScreen == GameScreen.Game)
+        else if (currentScreen == GameScreen.Game) UpdateGame();
+    }
+
+    private void ConfigureThreeDisplays()
+    {
+        SetCameraOutput(cameraA, 0);
+        SetCameraOutput(cameraB, 1);
+        SetCameraOutput(cameraC, 2);
+
+        if (!activateAdditionalDisplays)
+            return;
+
+        for (int i = 1; i < Display.displays.Length && i < 3; i++)
+            Display.displays[i].Activate();
+
+        if (Display.displays.Length < 3)
         {
-            UpdateGame();
+            Debug.LogWarning(
+                $"3画面出力には3台のディスプレイが必要です。現在の認識数: {Display.displays.Length}",
+                this);
+        }
+        else
+        {
+            Debug.Log("Display 1、Display 2、Display 3を有効化しました。", this);
         }
     }
 
-    private void CheckCameraSwitch()
+    private static void SetCameraOutput(Transform root, int targetDisplay)
     {
-        if (Keyboard.current == null) return;
-        if (Keyboard.current.rightArrowKey.wasPressedThisFrame) SelectCamera((currentCameraIndex + 1) % 3);
-        else if (Keyboard.current.leftArrowKey.wasPressedThisFrame) SelectCamera((currentCameraIndex + 2) % 3);
+        if (root == null)
+            return;
+
+        foreach (Camera target in root.GetComponentsInChildren<Camera>(true))
+        {
+            target.targetDisplay = targetDisplay;
+            target.enabled = true;
+        }
     }
 
-    private void SelectCamera(int index) { currentCameraIndex = Mathf.Clamp(index, 0, 2); ApplySelectedCamera(); }
-    private void ApplySelectedCamera()
+    private void ConfigureAudioListeners()
     {
-        SetCameraEnabled(cameraA, currentCameraIndex == 0);
-        SetCameraEnabled(cameraB, currentCameraIndex == 1);
-        SetCameraEnabled(cameraC, currentCameraIndex == 2);
+        if (audioListenerCamera == null)
+            audioListenerCamera = cameraB;
+
+        SetAudioListenersEnabled(cameraA, cameraA == audioListenerCamera);
+        SetAudioListenersEnabled(cameraB, cameraB == audioListenerCamera);
+        SetAudioListenersEnabled(cameraC, cameraC == audioListenerCamera);
     }
 
-    private static void SetCameraEnabled(Transform root, bool value)
+    private static void SetAudioListenersEnabled(Transform root, bool value)
     {
-        if (root == null) return;
-        foreach (Camera target in root.GetComponentsInChildren<Camera>(true)) target.enabled = value;
-        foreach (AudioListener target in root.GetComponentsInChildren<AudioListener>(true)) target.enabled = value;
+        if (root == null)
+            return;
+
+        foreach (AudioListener listener in root.GetComponentsInChildren<AudioListener>(true))
+            listener.enabled = value;
     }
 
     private void CheckStart()
     {
-        if (Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame) return;
+        if (!allowKeyboardStart || Keyboard.current == null ||
+            !Keyboard.current.spaceKey.wasPressedThisFrame) return;
+        StartPreparedSession();
+    }
+
+    public bool StartPreparedSession()
+    {
+        if (currentScreen != GameScreen.Preparation || currentState != GameState.None)
+            return false;
+
+        sessionEndSent = false;
+        EnsureScoreArray();
+        System.Array.Clear(scores, 0, scores.Length);
         currentState = GameState.BeforeStart;
         totalRemainingTime = TotalDuration;
+        waveRemainingTime = 0f;
         ChangeScreen(GameScreen.Game);
         UpdateTimerText();
         UpdateScoreText();
         StopMovement();
         movementCoroutine = StartCoroutine(AscendToGameplayHeight());
+        return true;
     }
 
     private IEnumerator AscendToGameplayHeight()
@@ -293,27 +344,18 @@ public class GameManager : MonoBehaviour
         float totalAngle = Mathf.PI * 0.5f;
         float sign = endAngle < startAngle ? -1f : 1f;
         float turnDuration = CalculateTurnDuration(startSpeed, endSpeed);
-        float ratio = Mathf.Clamp(returnArcDescentTimeRatio, 0.01f, 1f);
-        float descentDuration = turnDuration / ratio;
+        float descentDuration = turnDuration / Mathf.Clamp(returnArcDescentTimeRatio, 0.01f, 1f);
 
         while (theta < totalAngle || elapsed < descentDuration)
         {
             elapsed += Time.deltaTime;
-
             if (theta < totalAngle)
-            {
-                theta = Mathf.Min(
-                    totalAngle,
-                    theta + CalculateTurnSpeed(theta, startSpeed, endSpeed) / turnRadius * Time.deltaTime
-                );
-            }
-
+                theta = Mathf.Min(totalAngle, theta + CalculateTurnSpeed(theta, startSpeed, endSpeed) / turnRadius * Time.deltaTime);
             float p = Mathf.Clamp01(elapsed / descentDuration);
             float d = p - Mathf.Sin(2f * Mathf.PI * p) / (2f * Mathf.PI);
             SetArcPose(center, startAngle + sign * theta * Mathf.Rad2Deg, Mathf.Lerp(startY, resultY, d));
             yield return null;
         }
-
         SetArcPose(center, endAngle, resultY);
         movementCoroutine = null;
         CompleteReturnMovement();
@@ -340,16 +382,25 @@ public class GameManager : MonoBehaviour
         float q = Mathf.PI * 0.5f;
         float dt = q / count;
         float result = 0f;
-        for (int i = 0; i < count; i++) result += turnRadius * dt / CalculateTurnSpeed((i + 0.5f) * dt, startSpeed, endSpeed);
+        for (int i = 0; i < count; i++)
+            result += turnRadius * dt / CalculateTurnSpeed((i + 0.5f) * dt, startSpeed, endSpeed);
         return Mathf.Max(result, 0.0001f);
     }
 
     private void CompleteReturnMovement()
     {
+        if (currentState == GameState.Result) return;
         currentState = GameState.Result;
         PlayResultBackgroundMusic();
         UpdateResultDisplay();
         ChangeScreen(GameScreen.Result);
+
+        if (!sessionEndSent && shuttleSessionController != null &&
+            shuttleSessionController.CurrentSessionId >= 0)
+        {
+            sessionEndSent = true;
+            shuttleSessionController.SendSessionEndCompleted();
+        }
     }
 
     public void CompleteCameraDescent()
@@ -357,6 +408,7 @@ public class GameManager : MonoBehaviour
         if (currentState != GameState.CameraDescending) return;
         CompleteReturnMovement();
     }
+
     public void CompleteStartPerformance()
     {
         if (currentState != GameState.BeforeStart) return;
@@ -364,63 +416,41 @@ public class GameManager : MonoBehaviour
         StartWave(GameState.Wave1);
     }
 
-    public void CompleteResultBoardSlide() { if (currentState != GameState.Result) CompleteReturnMovement(); }
+    public void CompleteResultBoardSlide()
+    {
+        if (currentState != GameState.Result) CompleteReturnMovement();
+    }
 
     private void SetupBackgroundMusicSource()
     {
         if (backgroundMusicSource == null)
         {
             backgroundMusicSource = GetComponent<AudioSource>();
-
-            if (backgroundMusicSource == null)
-                backgroundMusicSource = gameObject.AddComponent<AudioSource>();
+            if (backgroundMusicSource == null) backgroundMusicSource = gameObject.AddComponent<AudioSource>();
         }
-
-        // 2Dサウンドにすることで、カメラや音源の位置に関係なく同じ音量で再生する。
         backgroundMusicSource.playOnAwake = false;
         backgroundMusicSource.spatialBlend = 0f;
         backgroundMusicSource.volume = backgroundMusicVolume;
     }
 
-    private void PlayPreparationBackgroundMusic()
-    {
-        PlayBackgroundMusic(
-            preparationBackgroundMusic,
-            loopPreparationBackgroundMusic);
-    }
-
-    private void PlayGameBackgroundMusic()
-    {
-        PlayBackgroundMusic(
-            gameBackgroundMusic,
-            loopGameBackgroundMusic);
-    }
-
-    private void PlayResultBackgroundMusic()
-    {
-        PlayBackgroundMusic(
-            resultBackgroundMusic,
-            loopResultBackgroundMusic);
-    }
+    private void PlayPreparationBackgroundMusic() => PlayBackgroundMusic(preparationBackgroundMusic, loopPreparationBackgroundMusic);
+    private void PlayGameBackgroundMusic() => PlayBackgroundMusic(gameBackgroundMusic, loopGameBackgroundMusic);
+    private void PlayResultBackgroundMusic() => PlayBackgroundMusic(resultBackgroundMusic, loopResultBackgroundMusic);
 
     private void PlayBackgroundMusic(AudioClip clip, bool loop)
     {
         SetupBackgroundMusicSource();
-
-        if (backgroundMusicSource == null)
-            return;
-
+        if (backgroundMusicSource == null) return;
         backgroundMusicSource.Stop();
         backgroundMusicSource.clip = clip;
         backgroundMusicSource.loop = loop;
         backgroundMusicSource.volume = backgroundMusicVolume;
         backgroundMusicSource.spatialBlend = 0f;
-
-        if (clip != null)
-            backgroundMusicSource.Play();
+        if (clip != null) backgroundMusicSource.Play();
     }
 
     private void SetParentPose(Vector2 position, float yaw) => SetParentPoseWithY(position, yaw, gameplayY);
+
     private void SetParentPoseWithY(Vector2 position, float yaw, float y)
     {
         cameraParent.position = new Vector3(routeOrigin.x + position.x, y, routeOrigin.z + position.y);
@@ -449,8 +479,19 @@ public class GameManager : MonoBehaviour
         UpdateScoreText();
     }
 
-    public void SetScore(int playerIndex, int value) { EnsureScoreArray(); if (IsValidPlayerIndex(playerIndex)) { scores[playerIndex] = value; UpdateScoreText(); } }
-    public int GetScore(int playerIndex) { EnsureScoreArray(); return IsValidPlayerIndex(playerIndex) ? scores[playerIndex] : 0; }
+    public void SetScore(int playerIndex, int value)
+    {
+        EnsureScoreArray();
+        if (!IsValidPlayerIndex(playerIndex)) return;
+        scores[playerIndex] = value;
+        UpdateScoreText();
+    }
+
+    public int GetScore(int playerIndex)
+    {
+        EnsureScoreArray();
+        return IsValidPlayerIndex(playerIndex) ? scores[playerIndex] : 0;
+    }
 
     private void UpdateResultDisplay()
     {
@@ -458,8 +499,9 @@ public class GameManager : MonoBehaviour
         int[] ranks = CalculateRanks();
         for (int i = 0; i < 3; i++)
         {
-            string name = playerNames != null && i < playerNames.Length && !string.IsNullOrWhiteSpace(playerNames[i]) ? playerNames[i] : $"プレイヤー{(char)('A' + i)}";
-            if (resultNameTexts != null && i < resultNameTexts.Length && resultNameTexts[i] != null) resultNameTexts[i].text = name;
+            string playerName = playerNames != null && i < playerNames.Length && !string.IsNullOrWhiteSpace(playerNames[i])
+                ? playerNames[i] : $"プレイヤー{(char)('A' + i)}";
+            if (resultNameTexts != null && i < resultNameTexts.Length && resultNameTexts[i] != null) resultNameTexts[i].text = playerName;
             if (resultScoreTexts != null && i < resultScoreTexts.Length && resultScoreTexts[i] != null) resultScoreTexts[i].text = $"{scores[i]}点";
             if (resultRankTexts != null && i < resultRankTexts.Length && resultRankTexts[i] != null) resultRankTexts[i].text = $"{ranks[i]}位";
         }
@@ -468,7 +510,11 @@ public class GameManager : MonoBehaviour
     private int[] CalculateRanks()
     {
         int[] ranks = new int[3];
-        for (int i = 0; i < 3; i++) { ranks[i] = 1; for (int j = 0; j < 3; j++) if (scores[j] > scores[i]) ranks[i]++; }
+        for (int i = 0; i < 3; i++)
+        {
+            ranks[i] = 1;
+            for (int j = 0; j < 3; j++) if (scores[j] > scores[i]) ranks[i]++;
+        }
         return ranks;
     }
 
@@ -478,6 +524,7 @@ public class GameManager : MonoBehaviour
         foreach (Enemy enemy in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) if (enemy != null) Destroy(enemy.gameObject);
         EnsureScoreArray();
         System.Array.Clear(scores, 0, scores.Length);
+        sessionEndSent = false;
         ShowPreparation();
     }
 
@@ -487,6 +534,7 @@ public class GameManager : MonoBehaviour
         currentState = GameState.None;
         totalRemainingTime = TotalDuration;
         waveRemainingTime = 0f;
+        sessionEndSent = false;
         StopMovement();
         cameraParent.position = new Vector3(routeOrigin.x, resultY, routeOrigin.z);
         cameraParent.rotation = initialRotation;
@@ -497,7 +545,12 @@ public class GameManager : MonoBehaviour
         UpdateResultDisplay();
     }
 
-    private void StopMovement() { if (movementCoroutine != null) { StopCoroutine(movementCoroutine); movementCoroutine = null; } }
+    private void StopMovement()
+    {
+        if (movementCoroutine == null) return;
+        StopCoroutine(movementCoroutine);
+        movementCoroutine = null;
+    }
 
     private void ChangeScreen(GameScreen screen)
     {
@@ -510,7 +563,11 @@ public class GameManager : MonoBehaviour
     private void SetScreenActiveSafely(GameObject obj, bool active)
     {
         if (obj == null) return;
-        if (!active && (obj == gameObject || transform.IsChildOf(obj.transform))) { Debug.LogError("画面UIはGameManagerの親ではない別オブジェクトにしてください。", this); return; }
+        if (!active && (obj == gameObject || transform.IsChildOf(obj.transform)))
+        {
+            Debug.LogError("画面UIはGameManagerの親ではない別オブジェクトにしてください。", this);
+            return;
+        }
         obj.SetActive(active);
     }
 
@@ -518,16 +575,22 @@ public class GameManager : MonoBehaviour
     {
         int seconds = Mathf.CeilToInt(totalRemainingTime);
         string value = $"残り時間 {seconds / 60:00}:{seconds % 60:00}";
-        if (remainingTimeTexts != null) foreach (TMP_Text text in remainingTimeTexts) if (text != null) text.text = value;
+        if (remainingTimeTexts != null)
+            foreach (TMP_Text text in remainingTimeTexts) if (text != null) text.text = value;
     }
 
     private void UpdateScoreText()
     {
         if (scoreTexts == null) return;
-        for (int i = 0; i < scoreTexts.Length; i++) if (scoreTexts[i] != null) scoreTexts[i].text = $"スコア {(scores != null && i < scores.Length ? scores[i] : 0)}";
+        for (int i = 0; i < scoreTexts.Length; i++)
+            if (scoreTexts[i] != null) scoreTexts[i].text = $"スコア {(scores != null && i < scores.Length ? scores[i] : 0)}";
     }
 
-    private void EnsureScoreArray() { if (scores == null || scores.Length != 3) scores = new int[3]; }
+    private void EnsureScoreArray()
+    {
+        if (scores == null || scores.Length != 3) scores = new int[3];
+    }
+
     private bool IsValidPlayerIndex(int index) => scores != null && index >= 0 && index < scores.Length;
     private static bool IsWave(GameState state) => state == GameState.Wave1 || state == GameState.Wave2 || state == GameState.Wave3 || state == GameState.Wave4;
     private static bool IsTurning(GameState state) => state == GameState.TurningToWave2 || state == GameState.TurningToWave3 || state == GameState.TurningToWave4 || state == GameState.ReturningToResult;

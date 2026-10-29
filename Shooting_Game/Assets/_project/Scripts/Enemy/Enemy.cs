@@ -73,6 +73,8 @@ public class Enemy : MonoBehaviour
             attackerBullet.ApplyDefeatedEnemyEffect(effectId);
         }
 
+        Debug.Log($"撃破された敵プレハブ: {gameObject.name}", gameObject);
+
         Destroy(gameObject);
     }
 

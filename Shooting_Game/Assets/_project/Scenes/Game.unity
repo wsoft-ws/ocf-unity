@@ -219,7 +219,7 @@ MonoBehaviour:
   gameScreen: {fileID: 0}
   resultScreen: {fileID: 0}
   wave1Duration: 0.1
-  wave2Duration: 0.1
+  wave2Duration: 500
   wave3Duration: 0.1
   wave4Duration: 5000
   turnRadius: 1600
@@ -384,118 +384,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!1 &188099131
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 188099135}
-  - component: {fileID: 188099134}
-  - component: {fileID: 188099133}
-  - component: {fileID: 188099132}
-  m_Layer: 0
-  m_Name: Cube
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!65 &188099132
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 188099131}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!23 &188099133
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 188099131}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!33 &188099134
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 188099131}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!4 &188099135
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 188099131}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.97453, y: 1.38217, z: 1.97453}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &204551529
 GameObject:
   m_ObjectHideFlags: 0
@@ -914,21 +802,35 @@ MonoBehaviour:
   - prefab: {fileID: 411147838133714948, guid: 63c9acb16d1724eeeb41db54b79139f5, type: 3}
     weight: 1
   - prefab: {fileID: 411147838133714948, guid: 97ce1182fc4444d3e84671fddd7733ed, type: 3}
-    weight: 3
+    weight: 7
   - prefab: {fileID: 411147838133714948, guid: 0780f81f16ed14d48a29da13dee85a0c, type: 3}
-    weight: 3
+    weight: 7
   - prefab: {fileID: 411147838133714948, guid: 3ec6044c07d6248e5a2bee6d7ae48a70, type: 3}
-    weight: 3
+    weight: 7
   - prefab: {fileID: 411147838133714948, guid: 3454604688cc14a24a887a93fde4bd06, type: 3}
-    weight: 3
+    weight: 7
+  - prefab: {fileID: 5754295453490239995, guid: 56099852723d24831bd665a1ab007d9a, type: 3}
+    weight: 100
+  - prefab: {fileID: 4695772811442003279, guid: 4d03ad87c117140e0a63560fcff9302f, type: 3}
+    weight: 100
+  - prefab: {fileID: 5388758845392560089, guid: 2202f781341968b4a8e5b3c893afecf1, type: 3}
+    weight: 1
+  - prefab: {fileID: 7809878407614386349, guid: 08d290c88d132734988bd9b311467435, type: 3}
+    weight: 1
+  - prefab: {fileID: 3867975167697566280, guid: ecfcfd5ae45acb34f8f8e702d7b2ec3c, type: 3}
+    weight: 2
+  - prefab: {fileID: 6145954211791405223, guid: 804cb251d3ae586498e5707572f0c085, type: 3}
+    weight: 1
   initialSpeedMultiplier: 0.2
   wave1:
     enemyPrefabs:
-    - prefab: {fileID: 2584520451335578793, guid: 70b91204cd6b04f4488c773350ecc565, type: 3}
+    - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
       weight: 100
-    - prefab: {fileID: 5027301263395194775, guid: a4ad09e46834b473c86c4f0f6583b3e4, type: 3}
+    - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
+      weight: 10
+    - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
       weight: 100
-    - prefab: {fileID: 8039843925196969383, guid: f8b07b74d158447e681f3ace41431c44, type: 3}
+    - prefab: {fileID: 5792096471808976083, guid: 526313dcb16b38e4582a20f02abd627b, type: 3}
       weight: 100
     spawnCounts:
       within1_5dCount: 500
@@ -940,14 +842,30 @@ MonoBehaviour:
     maximumSpeed: 0
   wave2:
     enemyPrefabs:
-    - prefab: {fileID: 3046205232164573733, guid: f28e9d0f1fc8e4096ac6af7f64491108, type: 3}
+    - prefab: {fileID: 3196947525638825291, guid: a54516a8f1928c7469c69c766738f750, type: 3}
+      weight: 1
+    - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
+      weight: 20
+    - prefab: {fileID: 4956436123732342496, guid: 8cd87838dd441c44184cdeeddb13c11d, type: 3}
+      weight: 20
+    - prefab: {fileID: 8966934375553786914, guid: f9b21a0d5f1bd694b91fb37fac3b25ef, type: 3}
+      weight: 10
+    - prefab: {fileID: 572423350234625000, guid: 5b853c48487eade4db10d7a65e207047, type: 3}
+      weight: 1
+    - prefab: {fileID: 512925168423088459, guid: 7804bd4a195584d41af36853f56db1c0, type: 3}
+      weight: 1
+    - prefab: {fileID: 4005572258510348584, guid: 065e8fa633d044449ad54632ec94240a, type: 3}
+      weight: 10
+    - prefab: {fileID: 2453986760741599514, guid: ffcd16a28467a8f49b63a46c9d9d21dc, type: 3}
+      weight: 5
+    - prefab: {fileID: 5792096471808976083, guid: 526313dcb16b38e4582a20f02abd627b, type: 3}
       weight: 100
-    - prefab: {fileID: 8047978343023537655, guid: 87daa5d0f70794c4ebbe1c9deac8165d, type: 3}
-      weight: 100
-    - prefab: {fileID: 8906544359789436483, guid: 822bdd59ff43e4ee396be9e9f856c4cc, type: 3}
-      weight: 100
-    - prefab: {fileID: 8039843925196969383, guid: f8b07b74d158447e681f3ace41431c44, type: 3}
-      weight: 100
+    - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
+      weight: 10
+    - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
+      weight: 8
+    - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
+      weight: 1
     spawnCounts:
       within1_5dCount: 500
       from1_5dTo3dCount: 500
@@ -957,9 +875,7 @@ MonoBehaviour:
     minimumSpeed: 0
     maximumSpeed: 0
   wave3:
-    enemyPrefabs:
-    - prefab: {fileID: 2584520451335578793, guid: 70b91204cd6b04f4488c773350ecc565, type: 3}
-      weight: 100
+    enemyPrefabs: []
     spawnCounts:
       within1_5dCount: 500
       from1_5dTo3dCount: 500
@@ -969,9 +885,7 @@ MonoBehaviour:
     minimumSpeed: 0
     maximumSpeed: 0
   wave4:
-    enemyPrefabs:
-    - prefab: {fileID: 2584520451335578793, guid: 70b91204cd6b04f4488c773350ecc565, type: 3}
-      weight: 100
+    enemyPrefabs: []
     spawnCounts:
       within1_5dCount: 500
       from1_5dTo3dCount: 500
@@ -2163,4 +2077,3 @@ SceneRoots:
   - {fileID: 1927960802}
   - {fileID: 532593896}
   - {fileID: 1157050097}
-  - {fileID: 188099135}

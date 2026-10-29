@@ -191,9 +191,8 @@ GameObject:
   m_Component:
   - component: {fileID: 6049383911979785559}
   - component: {fileID: 7169039003695898186}
-  - component: {fileID: 4870501732757508872}
   - component: {fileID: 6145954211791405223}
-  - component: {fileID: 520064056991025084}
+  - component: {fileID: 8158614889103195365}
   m_Layer: 0
   m_Name: Low_poly_UFO
   m_TagString: Untagged
@@ -245,28 +244,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!64 &4870501732757508872
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6392976431704754157}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 8683626548517001181, guid: 4170ffb20dbff314685fa5c8f0695132, type: 3}
 --- !u!114 &6145954211791405223
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -284,8 +261,8 @@ MonoBehaviour:
   scoreValue: 100
   currentHealth: 0
   isDead: 0
---- !u!64 &520064056991025084
-MeshCollider:
+--- !u!65 &8158614889103195365
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -302,7 +279,6 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 8269849218835344742, guid: 4170ffb20dbff314685fa5c8f0695132, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 55, y: 4, z: 55}
+  m_Center: {x: 0, y: 23, z: 0}

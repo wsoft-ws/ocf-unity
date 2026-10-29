@@ -10,6 +10,10 @@ public class Enemy : MonoBehaviour
     [SerializeField, Min(1)] protected int maxHealth = 10;
     [SerializeField, Min(0)] protected int scoreValue = 100;
 
+    [Header("WAVE管理")]
+    [Tooltip("WAVE1中に生成された敵をWAVE3開始時に削除します。")]
+    [SerializeField] private bool destroyWave1EnemyAtWave3 = true;
+
     [Header("現在の状態")]
     [Tooltip("現在のHP。実行中にInspectorで確認できます。")]
     [SerializeField] protected int currentHealth;
@@ -17,16 +21,63 @@ public class Enemy : MonoBehaviour
     [Tooltip("撃破済みかどうか。実行中にInspectorで確認できます。")]
     [SerializeField] protected bool isDead;
 
+    [Tooltip("この敵がWAVE1中に生成されたかどうか。")]
+    [SerializeField] private bool spawnedDuringWave1;
+
     public int EffectId => effectId;
     public int ScoreValue => scoreValue;
     public bool IsDead => isDead;
     public int CurrentHealth => currentHealth;
     public int MaxHealth => maxHealth;
 
+    private GameManager gameManager;
+
     protected virtual void Awake()
     {
         currentHealth = maxHealth;
         isDead = false;
+
+        gameManager = FindFirstObjectByType<GameManager>();
+
+        spawnedDuringWave1 =
+            gameManager != null &&
+            gameManager.CurrentState == GameManager.GameState.Wave1;
+    }
+
+    protected virtual void Update()
+    {
+        CheckWaveRemoval();
+    }
+
+    private void CheckWaveRemoval()
+    {
+        if (isDead ||
+            !destroyWave1EnemyAtWave3 ||
+            !spawnedDuringWave1 ||
+            gameManager == null)
+        {
+            return;
+        }
+
+        if (gameManager.CurrentState != GameManager.GameState.Wave3)
+            return;
+
+        RemoveForWaveChange();
+    }
+
+    protected virtual void RemoveForWaveChange()
+    {
+        if (isDead)
+            return;
+
+        isDead = true;
+        currentHealth = 0;
+
+        Debug.Log(
+            $"WAVE1で生成された敵をWAVE3開始時に削除しました: {gameObject.name}",
+            gameObject);
+
+        Destroy(gameObject);
     }
 
     protected virtual void OnCollisionEnter(Collision collision)
@@ -73,7 +124,9 @@ public class Enemy : MonoBehaviour
             attackerBullet.ApplyDefeatedEnemyEffect(effectId);
         }
 
-        Debug.Log($"撃破された敵プレハブ: {gameObject.name}", gameObject);
+        Debug.Log(
+            $"撃破された敵プレハブ: {gameObject.name}",
+            gameObject);
 
         Destroy(gameObject);
     }

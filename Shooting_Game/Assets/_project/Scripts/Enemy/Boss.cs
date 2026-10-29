@@ -4,146 +4,155 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
 public class Boss : Enemy
 {
-    public enum BossRouteType
-    {
-        Camera1RightToLeft = 0,
-        Camera1LeftFollow = 1,
-        Camera2CenterFollow = 2
-    }
+    public enum BossRouteType { Camera1 = 0, Camera2 = 1 }
 
     [System.Serializable]
     public class DefeatedSpawnEntry
     {
         [Tooltip("撃破時に生成するプレハブ")]
         public GameObject prefab;
-
         [Tooltip("このプレハブを生成する数")]
-        [Min(0)]
-        public int count = 1;
+        [Min(0)] public int count = 1;
     }
 
     [Header("参照")]
     [SerializeField] private GameManager gameManager;
-
-    [Tooltip("進行方向を向いて左側を見るカメラ1。Cameraコンポーネントを直接設定してください。")]
     [SerializeField] private Camera camera1;
-
-    [Tooltip("進行方向を見るカメラ2。Cameraコンポーネントを直接設定してください。")]
     [SerializeField] private Camera camera2;
 
     [Header("現在選択されている軌道")]
-    [Tooltip("生成時に3種類からランダムに選択されます。実行中にInspectorで確認できます。")]
+    [Tooltip("生成時にCamera1またはCamera2からランダムに選択します。")]
     [SerializeField] private BossRouteType selectedRouteType;
-
     [SerializeField] private bool hasSelectedRoute;
 
-    [Header("画面内と表示距離")]
-    [Tooltip("ボス中心を画面端から離すViewport上の余白。0.05なら各端から5%です。")]
-    [SerializeField, Range(0f, 0.49f)] private float viewportMargin = 0.05f;
+    [Header("WAVE4進行割合")]
+    [Tooltip("0=開始相対位置、1=終了相対位置。現在はInspectorから手動設定します。")]
+    [SerializeField, Range(0f, 1f)] private float wave4Progress;
+    [Tooltip("進行割合にSmoothStepを適用します。軌道は直線のままです。")]
+    [SerializeField] private bool smoothWave4Movement;
 
-    [Tooltip("対象カメラからボスまでの距離")]
-    [SerializeField, Min(0f)] private float distanceFromCamera = 100f;
+    [Header("Camera 1用相対軌道")]
+    [Tooltip("Camera 1から見た開始位置。X=右、Y=上、Z=前")]
+    [SerializeField] private Vector3 camera1StartRelativePosition = new Vector3(100f, 0f, 100f);
+    [Tooltip("Camera 1から見た終了位置。X=右、Y=上、Z=前")]
+    [SerializeField] private Vector3 camera1EndRelativePosition = new Vector3(-100f, 0f, 100f);
 
-    [Tooltip("Near/Far Clip Planeから確保する距離")]
-    [SerializeField, Min(0.01f)] private float clipPlaneMargin = 1f;
+    [Header("Camera 2用相対軌道")]
+    [Tooltip("Camera 2から見た開始位置。X=右、Y=上、Z=前")]
+    [SerializeField] private Vector3 camera2StartRelativePosition = new Vector3(-50f, 20f, 100f);
+    [Tooltip("Camera 2から見た終了位置。X=右、Y=上、Z=前")]
+    [SerializeField] private Vector3 camera2EndRelativePosition = new Vector3(50f, -20f, 100f);
 
-    [Header("WAVE4の軌道1：カメラ1の右から左")]
-    [SerializeField, Range(0f, 1f)] private float route1StartX = 0.90f;
-    [SerializeField, Range(0f, 1f)] private float route1EndX = 0.10f;
-    [SerializeField, Range(0f, 1f)] private float route1Y = 0.55f;
-
-    [Tooltip("右端から左端まで移動する秒数")]
-    [SerializeField, Min(0.01f)] private float route1Duration = 30f;
-
-    [Header("WAVE4の軌道2：カメラ1の左側を維持")]
-    [SerializeField, Range(0f, 1f)] private float route2X = 0.20f;
-    [SerializeField, Range(0f, 1f)] private float route2Y = 0.50f;
-
-    [Header("WAVE4の軌道3：カメラ2の中央付近を維持")]
-    [SerializeField, Range(0f, 1f)] private float route3X = 0.50f;
-    [SerializeField, Range(0f, 1f)] private float route3Y = 0.60f;
-
-    [Header("WAVE4開始前の自然な移動")]
-    [Tooltip("選択された本番軌道の開始位置周辺で行う横方向の揺れ幅")]
-    [SerializeField, Range(0f, 0.4f)] private float waitingHorizontalAmplitude = 0.08f;
-
-    [Tooltip("選択された本番軌道の開始位置周辺で行う縦方向の揺れ幅")]
-    [SerializeField, Range(0f, 0.4f)] private float waitingVerticalAmplitude = 0.05f;
-
-    [SerializeField, Min(0f)] private float waitingHorizontalFrequency = 0.13f;
-    [SerializeField, Min(0f)] private float waitingVerticalFrequency = 0.09f;
-
-    [Tooltip("TurningToWave4中、本番軌道の開始位置へ寄せる速さ")]
-    [SerializeField, Min(0.01f)] private float wave4EntrySmoothTime = 2f;
+    [Header("現在の追従状態")]
+    [SerializeField] private Vector3 currentRelativePosition;
+    [SerializeField] private Vector3 currentTargetWorldPosition;
 
     [Header("ランダム回転（度/秒）")]
-    [SerializeField] private Vector3 minimumAngularVelocity =
-        new Vector3(-20f, -20f, -20f);
-
-    [SerializeField] private Vector3 maximumAngularVelocity =
-        new Vector3(20f, 20f, 20f);
-
-    [Tooltip("生成時に決定された角速度。実行中にInspectorで確認できます。")]
+    [SerializeField] private Vector3 minimumAngularVelocity = new Vector3(-20f, -20f, -20f);
+    [SerializeField] private Vector3 maximumAngularVelocity = new Vector3(20f, 20f, 20f);
     [SerializeField] private Vector3 selectedAngularVelocity;
 
     [Header("ダメージスコア")]
-    [Tooltip("A / 10 - B / 10 の値に掛けるスコアa")]
     [SerializeField, Min(0)] private int damageScoreMultiplier = 100;
-
-    [Tooltip("最後にとどめを刺したプレイヤーへ与えるスコアb")]
     [SerializeField, Min(0)] private int defeatBonusScore = 1000;
 
     [Header("撃破時の生成設定")]
-    [Tooltip("生成するプレハブと、それぞれの生成数")]
-    [SerializeField] private List<DefeatedSpawnEntry> defeatedSpawnEntries =
-        new List<DefeatedSpawnEntry>();
-
-    [Tooltip("生成位置をBoss中心からランダムにずらす最大距離")]
+    [SerializeField] private List<DefeatedSpawnEntry> defeatedSpawnEntries = new List<DefeatedSpawnEntry>();
     [SerializeField, Min(0f)] private float defeatedSpawnRadius;
-
-    [Tooltip("生成されたプレハブへ与える最大速度。速度は0からこの値までの範囲でランダムに決まります。")]
     [SerializeField, Min(0f)] private float defeatedSpawnMaximumSpeed = 10f;
-
-    [Tooltip("生成されたプレハブの親。未設定ならシーン直下に生成します。")]
     [SerializeField] private Transform defeatedSpawnParent;
 
     private Rigidbody cachedRigidbody;
-    private float movementTime;
-    private float wave4ElapsedTime;
-    private bool wasWave4;
-    private Vector3 movementVelocity;
+    private bool cameraMissingErrorLogged;
 
     public BossRouteType SelectedRouteType => selectedRouteType;
     public Vector3 SelectedAngularVelocity => selectedAngularVelocity;
+    public float Wave4Progress => wave4Progress;
+    public Vector3 CurrentRelativePosition => currentRelativePosition;
+    public Vector3 CurrentTargetWorldPosition => currentTargetWorldPosition;
 
     protected override void Awake()
     {
         base.Awake();
-
         cachedRigidbody = GetComponent<Rigidbody>();
-
-        if (gameManager == null)
-            gameManager = FindFirstObjectByType<GameManager>();
-
+        if (gameManager == null) gameManager = FindFirstObjectByType<GameManager>();
         SelectRandomRoute();
         SelectRandomAngularVelocity();
+        UpdateFollowPosition();
     }
 
     private void FixedUpdate()
     {
-        if (isDead)
-            return;
-
-        movementTime += Time.fixedDeltaTime;
-
-        UpdateMovement();
+        if (isDead) return;
+        UpdateFollowPosition();
         UpdateRandomRotation();
     }
 
     private void SelectRandomRoute()
     {
-        selectedRouteType = (BossRouteType)Random.Range(0, 3);
+        selectedRouteType = Random.value < 0.5f ? BossRouteType.Camera1 : BossRouteType.Camera2;
         hasSelectedRoute = true;
+    }
+
+    public void SetWave4Progress(float progress)
+    {
+        wave4Progress = Mathf.Clamp01(progress);
+    }
+
+    private Camera GetSelectedCamera()
+    {
+        return selectedRouteType == BossRouteType.Camera1 ? camera1 : camera2;
+    }
+
+    private void GetSelectedRelativeRoute(out Vector3 start, out Vector3 end)
+    {
+        if (selectedRouteType == BossRouteType.Camera1)
+        {
+            start = camera1StartRelativePosition;
+            end = camera1EndRelativePosition;
+        }
+        else
+        {
+            start = camera2StartRelativePosition;
+            end = camera2EndRelativePosition;
+        }
+    }
+
+    private void UpdateFollowPosition()
+    {
+        if (!hasSelectedRoute) SelectRandomRoute();
+
+        Camera selectedCamera = GetSelectedCamera();
+        if (selectedCamera == null)
+        {
+            if (!cameraMissingErrorLogged)
+            {
+                cameraMissingErrorLogged = true;
+                Debug.LogError($"選択された軌道のCameraが設定されていません: {selectedRouteType}", this);
+            }
+            return;
+        }
+
+        cameraMissingErrorLogged = false;
+        GetSelectedRelativeRoute(out Vector3 start, out Vector3 end);
+
+        float progress = Mathf.Clamp01(wave4Progress);
+        if (smoothWave4Movement)
+            progress = progress * progress * (3f - 2f * progress);
+
+        // Inspectorの進行割合から、現在入るべきカメラ基準の相対位置を求める。
+        currentRelativePosition = Vector3.LerpUnclamped(start, end, progress);
+
+        // 毎FixedUpdateで現在のカメラ座標系からワールド座標へ変換する。
+        // これによりカメラおよびカメラ親へ追従しつつ、相対位置だけが進行割合で変化する。
+        currentTargetWorldPosition = selectedCamera.transform.TransformPoint(currentRelativePosition);
+        MoveToWorldPosition(currentTargetWorldPosition);
+    }
+
+    private void MoveToWorldPosition(Vector3 position)
+    {
+        if (cachedRigidbody != null) cachedRigidbody.MovePosition(position);
+        else transform.position = position;
     }
 
     private void SelectRandomAngularVelocity()
@@ -154,284 +163,27 @@ public class Boss : Enemy
             Random.Range(minimumAngularVelocity.z, maximumAngularVelocity.z));
     }
 
-    private void UpdateMovement()
-    {
-        if (!hasSelectedRoute)
-            SelectRandomRoute();
-
-        if (gameManager == null)
-        {
-            MoveAlongWaitingRoute();
-            return;
-        }
-
-        GameManager.GameState state = gameManager.CurrentState;
-
-        if (state == GameManager.GameState.Wave4)
-        {
-            if (!wasWave4)
-            {
-                wave4ElapsedTime = 0f;
-                movementVelocity = Vector3.zero;
-            }
-
-            wasWave4 = true;
-            wave4ElapsedTime += Time.fixedDeltaTime;
-            MoveAlongWave4Route();
-            return;
-        }
-
-        wasWave4 = false;
-        wave4ElapsedTime = 0f;
-
-        if (state == GameManager.GameState.TurningToWave4)
-            MoveTowardWave4Entry();
-        else
-            MoveAlongWaitingRoute();
-    }
-
-    private void MoveAlongWaitingRoute()
-    {
-        Camera targetCamera = GetTargetCamera();
-
-        if (targetCamera == null)
-            return;
-
-        Vector2 entry = GetWave4EntryViewportPosition();
-
-        float x = entry.x +
-            Mathf.Sin(movementTime * Mathf.PI * 2f * waitingHorizontalFrequency) *
-            waitingHorizontalAmplitude;
-
-        float y = entry.y +
-            Mathf.Sin(
-                movementTime * Mathf.PI * 2f * waitingVerticalFrequency +
-                Mathf.PI * 0.5f) *
-            waitingVerticalAmplitude;
-
-        MoveDirectlyToViewportPosition(targetCamera, new Vector2(x, y));
-    }
-
-    private void MoveTowardWave4Entry()
-    {
-        Camera targetCamera = GetTargetCamera();
-
-        if (targetCamera == null)
-            return;
-
-        Vector3 targetPosition = ViewportToSafeWorldPosition(
-            targetCamera,
-            GetWave4EntryViewportPosition());
-
-        Vector3 currentPosition = cachedRigidbody != null
-            ? cachedRigidbody.position
-            : transform.position;
-
-        Vector3 nextPosition = Vector3.SmoothDamp(
-            currentPosition,
-            targetPosition,
-            ref movementVelocity,
-            wave4EntrySmoothTime,
-            Mathf.Infinity,
-            Time.fixedDeltaTime);
-
-        nextPosition = ClampWorldPositionToCameraViewport(
-            targetCamera,
-            nextPosition);
-
-        MoveToWorldPosition(nextPosition);
-    }
-
-    private void MoveAlongWave4Route()
-    {
-        Camera targetCamera = GetTargetCamera();
-
-        if (targetCamera == null)
-            return;
-
-        Vector2 viewportPosition;
-
-        switch (selectedRouteType)
-        {
-            case BossRouteType.Camera1RightToLeft:
-                float progress = Mathf.Clamp01(
-                    wave4ElapsedTime / Mathf.Max(0.01f, route1Duration));
-
-                float smoothProgress = progress * progress * (3f - 2f * progress);
-
-                viewportPosition = new Vector2(
-                    Mathf.Lerp(route1StartX, route1EndX, smoothProgress),
-                    route1Y);
-                break;
-
-            case BossRouteType.Camera1LeftFollow:
-                viewportPosition = new Vector2(route2X, route2Y);
-                break;
-
-            case BossRouteType.Camera2CenterFollow:
-            default:
-                viewportPosition = new Vector2(route3X, route3Y);
-                break;
-        }
-
-        MoveDirectlyToViewportPosition(targetCamera, viewportPosition);
-    }
-
-    private Camera GetTargetCamera()
-    {
-        switch (selectedRouteType)
-        {
-            case BossRouteType.Camera1RightToLeft:
-            case BossRouteType.Camera1LeftFollow:
-                return camera1;
-
-            case BossRouteType.Camera2CenterFollow:
-            default:
-                return camera2;
-        }
-    }
-
-    private Vector2 GetWave4EntryViewportPosition()
-    {
-        switch (selectedRouteType)
-        {
-            case BossRouteType.Camera1RightToLeft:
-                return new Vector2(route1StartX, route1Y);
-
-            case BossRouteType.Camera1LeftFollow:
-                return new Vector2(route2X, route2Y);
-
-            case BossRouteType.Camera2CenterFollow:
-            default:
-                return new Vector2(route3X, route3Y);
-        }
-    }
-
-    private void MoveDirectlyToViewportPosition(
-        Camera targetCamera,
-        Vector2 viewportPosition)
-    {
-        Vector3 targetPosition = ViewportToSafeWorldPosition(
-            targetCamera,
-            viewportPosition);
-
-        movementVelocity = Vector3.zero;
-        MoveToWorldPosition(targetPosition);
-    }
-
-    private Vector3 ViewportToSafeWorldPosition(
-        Camera targetCamera,
-        Vector2 viewportPosition)
-    {
-        float margin = Mathf.Clamp(viewportMargin, 0f, 0.49f);
-
-        float x = Mathf.Clamp(
-            viewportPosition.x,
-            margin,
-            1f - margin);
-
-        float y = Mathf.Clamp(
-            viewportPosition.y,
-            margin,
-            1f - margin);
-
-        float minimumDistance =
-            targetCamera.nearClipPlane + clipPlaneMargin;
-
-        float maximumDistance =
-            targetCamera.farClipPlane - clipPlaneMargin;
-
-        if (maximumDistance < minimumDistance)
-            maximumDistance = minimumDistance;
-
-        float distance = Mathf.Clamp(
-            distanceFromCamera,
-            minimumDistance,
-            maximumDistance);
-
-        return targetCamera.ViewportToWorldPoint(
-            new Vector3(x, y, distance));
-    }
-
-    private Vector3 ClampWorldPositionToCameraViewport(
-        Camera targetCamera,
-        Vector3 worldPosition)
-    {
-        Vector3 viewportPosition =
-            targetCamera.WorldToViewportPoint(worldPosition);
-
-        float minimumDistance =
-            targetCamera.nearClipPlane + clipPlaneMargin;
-
-        float maximumDistance =
-            targetCamera.farClipPlane - clipPlaneMargin;
-
-        if (maximumDistance < minimumDistance)
-            maximumDistance = minimumDistance;
-
-        viewportPosition.z = Mathf.Clamp(
-            viewportPosition.z,
-            minimumDistance,
-            maximumDistance);
-
-        float margin = Mathf.Clamp(viewportMargin, 0f, 0.49f);
-        viewportPosition.x = Mathf.Clamp(viewportPosition.x, margin, 1f - margin);
-        viewportPosition.y = Mathf.Clamp(viewportPosition.y, margin, 1f - margin);
-
-        return targetCamera.ViewportToWorldPoint(viewportPosition);
-    }
-
-    private void MoveToWorldPosition(Vector3 position)
-    {
-        if (cachedRigidbody != null)
-            cachedRigidbody.MovePosition(position);
-        else
-            transform.position = position;
-    }
-
     private void UpdateRandomRotation()
     {
-        Quaternion rotationIncrement = Quaternion.Euler(
-            selectedAngularVelocity * Time.fixedDeltaTime);
-
-        if (cachedRigidbody != null)
-        {
-            cachedRigidbody.MoveRotation(
-                cachedRigidbody.rotation * rotationIncrement);
-        }
-        else
-        {
-            transform.rotation = transform.rotation * rotationIncrement;
-        }
+        Quaternion increment = Quaternion.Euler(selectedAngularVelocity * Time.fixedDeltaTime);
+        if (cachedRigidbody != null) cachedRigidbody.MoveRotation(cachedRigidbody.rotation * increment);
+        else transform.rotation *= increment;
     }
 
     public override void ReceiveDamage(int damage, Bullet attackerBullet)
     {
-        if (isDead || damage <= 0)
-            return;
-
-        int healthBeforeDamage = currentHealth;
-        int healthAfterDamage = Mathf.Max(0, currentHealth - damage);
-
-        currentHealth = healthAfterDamage;
-
-        int crossedHealthUnits =
-            healthBeforeDamage / 10 - healthAfterDamage / 10;
-
-        int damageScore = crossedHealthUnits * damageScoreMultiplier;
-
-        if (attackerBullet != null && damageScore > 0)
-            attackerBullet.AddScoreToOwner(damageScore);
-
-        if (currentHealth <= 0)
-            Die(attackerBullet);
+        if (isDead || damage <= 0) return;
+        int before = currentHealth;
+        currentHealth = Mathf.Max(0, currentHealth - damage);
+        int crossed = before / 10 - currentHealth / 10;
+        int score = crossed * damageScoreMultiplier;
+        if (attackerBullet != null && score > 0) attackerBullet.AddScoreToOwner(score);
+        if (currentHealth <= 0) Die(attackerBullet);
     }
 
     protected override void Die(Bullet attackerBullet)
     {
-        if (isDead)
-            return;
-
+        if (isDead) return;
         isDead = true;
         currentHealth = 0;
 
@@ -447,38 +199,25 @@ public class Boss : Enemy
             attackerBullet.ApplyDefeatedEnemyEffect(effectId);
         }
 
+        Debug.Log($"撃破されたBossプレハブ: {gameObject.name}", gameObject);
         SpawnDefeatedPrefabs();
         Destroy(gameObject);
     }
 
     private void SpawnDefeatedPrefabs()
     {
-        if (defeatedSpawnEntries == null || defeatedSpawnEntries.Count == 0)
-            return;
-
-        Vector3 spawnCenter = GetSpawnCenter();
-        float maximumSpeed = Mathf.Max(0f, defeatedSpawnMaximumSpeed);
-        float maximumRadius = Mathf.Max(0f, defeatedSpawnRadius);
+        if (defeatedSpawnEntries == null) return;
+        Vector3 center = GetSpawnCenter();
 
         foreach (DefeatedSpawnEntry entry in defeatedSpawnEntries)
         {
-            if (entry == null || entry.prefab == null || entry.count <= 0)
-                continue;
-
+            if (entry == null || entry.prefab == null || entry.count <= 0) continue;
             for (int i = 0; i < entry.count; i++)
             {
                 Vector3 direction = Random.onUnitSphere;
-                float spawnDistance = Random.Range(0f, maximumRadius);
-                Vector3 spawnPosition = spawnCenter + direction * spawnDistance;
-
-                GameObject spawnedObject = Instantiate(
-                    entry.prefab,
-                    spawnPosition,
-                    Random.rotation,
-                    defeatedSpawnParent);
-
-                float speed = Random.Range(0f, maximumSpeed);
-                ApplySpawnVelocity(spawnedObject, direction * speed);
+                Vector3 position = center + direction * Random.Range(0f, defeatedSpawnRadius);
+                GameObject spawned = Instantiate(entry.prefab, position, Random.rotation, defeatedSpawnParent);
+                ApplySpawnVelocity(spawned, direction * Random.Range(0f, defeatedSpawnMaximumSpeed));
             }
         }
     }
@@ -486,100 +225,53 @@ public class Boss : Enemy
     private Vector3 GetSpawnCenter()
     {
         Collider[] colliders = GetComponentsInChildren<Collider>(false);
-
-        if (colliders == null || colliders.Length == 0)
-            return transform.position;
-
-        bool hasValidBounds = false;
-        Bounds combinedBounds = default;
-
-        foreach (Collider targetCollider in colliders)
+        bool found = false;
+        Bounds bounds = default;
+        foreach (Collider c in colliders)
         {
-            if (targetCollider == null ||
-                !targetCollider.enabled ||
-                !targetCollider.gameObject.activeInHierarchy)
-            {
-                continue;
-            }
-
-            if (!hasValidBounds)
-            {
-                combinedBounds = targetCollider.bounds;
-                hasValidBounds = true;
-            }
-            else
-            {
-                combinedBounds.Encapsulate(targetCollider.bounds);
-            }
+            if (c == null || !c.enabled || !c.gameObject.activeInHierarchy) continue;
+            if (!found) { bounds = c.bounds; found = true; }
+            else bounds.Encapsulate(c.bounds);
         }
-
-        return hasValidBounds
-            ? combinedBounds.center
-            : transform.position;
+        return found ? bounds.center : transform.position;
     }
 
-    private void ApplySpawnVelocity(
-        GameObject spawnedObject,
-        Vector3 velocity)
+    private void ApplySpawnVelocity(GameObject spawned, Vector3 velocity)
     {
-        if (spawnedObject == null)
-            return;
-
-        Rigidbody targetRigidbody = spawnedObject.GetComponent<Rigidbody>();
-
-        if (targetRigidbody == null)
-            targetRigidbody = spawnedObject.GetComponentInChildren<Rigidbody>();
-
-        if (targetRigidbody == null)
+        if (spawned == null) return;
+        Rigidbody body = spawned.GetComponent<Rigidbody>();
+        if (body == null) body = spawned.GetComponentInChildren<Rigidbody>();
+        if (body == null)
         {
-            Debug.LogWarning(
-                $"生成したプレハブ『{spawnedObject.name}』にRigidbodyがないため、初速度を設定できません。",
-                spawnedObject);
+            Debug.LogWarning($"生成したプレハブ『{spawned.name}』にRigidbodyがないため、初速度を設定できません。", spawned);
             return;
         }
-
-        if (targetRigidbody.isKinematic)
-            targetRigidbody.isKinematic = false;
-
-        targetRigidbody.linearVelocity = velocity;
+        if (body.isKinematic) body.isKinematic = false;
+        body.linearVelocity = velocity;
     }
 
     protected override void OnValidate()
     {
         base.OnValidate();
-
-        viewportMargin = Mathf.Clamp(viewportMargin, 0f, 0.49f);
-        distanceFromCamera = Mathf.Max(0f, distanceFromCamera);
-        clipPlaneMargin = Mathf.Max(0.01f, clipPlaneMargin);
-        route1Duration = Mathf.Max(0.01f, route1Duration);
-        wave4EntrySmoothTime = Mathf.Max(0.01f, wave4EntrySmoothTime);
-        waitingHorizontalFrequency = Mathf.Max(0f, waitingHorizontalFrequency);
-        waitingVerticalFrequency = Mathf.Max(0f, waitingVerticalFrequency);
+        wave4Progress = Mathf.Clamp01(wave4Progress);
         damageScoreMultiplier = Mathf.Max(0, damageScoreMultiplier);
         defeatBonusScore = Mathf.Max(0, defeatBonusScore);
         defeatedSpawnRadius = Mathf.Max(0f, defeatedSpawnRadius);
         defeatedSpawnMaximumSpeed = Mathf.Max(0f, defeatedSpawnMaximumSpeed);
 
-        Vector3 validatedMinimumAngularVelocity = new Vector3(
+        Vector3 min = new Vector3(
             Mathf.Min(minimumAngularVelocity.x, maximumAngularVelocity.x),
             Mathf.Min(minimumAngularVelocity.y, maximumAngularVelocity.y),
             Mathf.Min(minimumAngularVelocity.z, maximumAngularVelocity.z));
-
-        Vector3 validatedMaximumAngularVelocity = new Vector3(
+        Vector3 max = new Vector3(
             Mathf.Max(minimumAngularVelocity.x, maximumAngularVelocity.x),
             Mathf.Max(minimumAngularVelocity.y, maximumAngularVelocity.y),
             Mathf.Max(minimumAngularVelocity.z, maximumAngularVelocity.z));
-
-        minimumAngularVelocity = validatedMinimumAngularVelocity;
-        maximumAngularVelocity = validatedMaximumAngularVelocity;
+        minimumAngularVelocity = min;
+        maximumAngularVelocity = max;
 
         if (defeatedSpawnEntries != null)
-        {
             foreach (DefeatedSpawnEntry entry in defeatedSpawnEntries)
-            {
-                if (entry != null)
-                    entry.count = Mathf.Max(0, entry.count);
-            }
-        }
+                if (entry != null) entry.count = Mathf.Max(0, entry.count);
     }
 }

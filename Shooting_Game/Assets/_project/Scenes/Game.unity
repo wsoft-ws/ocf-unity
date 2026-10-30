@@ -425,24 +425,24 @@ MonoBehaviour:
   shuttleSessionController: {fileID: 1400844874}
   allowKeyboardStart: 1
   routeSpeedMultiplier: 1.2
-  wave1Duration: 10
-  wave2Duration: 10
-  wave3Duration: 10
+  wave1Duration: 18
+  wave2Duration: 22
+  wave3Duration: 22
   wave4Duration: 30
   turnRadius: 1600
   turnAccelerationAmount: 500
   minimumTurnSpeed: 0.01
-  ascentDuration: 3
+  ascentDuration: 1.5
   preparationBackgroundMusic: {fileID: 0}
   gameBackgroundMusic: {fileID: 8300000, guid: ef89f6ead768b4568bcd1fcec670fb07, type: 3}
   resultBackgroundMusic: {fileID: 8300000, guid: bfbc7f63c57454eb2b98f1ca92dc5693, type: 3}
   backgroundMusicSource: {fileID: 94863872}
-  backgroundMusicVolume: 1
+  backgroundMusicVolume: 0.5
   loopPreparationBackgroundMusic: 1
   loopGameBackgroundMusic: 1
   loopResultBackgroundMusic: 1
   resultY: -1000
-  returnDuration: 8
+  returnDuration: 4
   cameraParent: {fileID: 1864566416}
   cameraA: {fileID: 7573840998603897215}
   cameraB: {fileID: 2140590456}
@@ -1276,8 +1276,6 @@ MonoBehaviour:
   - prefab: {fileID: 6145954211791405223, guid: 804cb251d3ae586498e5707572f0c085, type: 3}
     weight: 1
   initialSpeedMultiplier: 0.2
-  debrisPerTurn: 400
-  turnDebrisSpread: 60
   wave1:
     enemyPrefabs:
     - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
@@ -1372,6 +1370,8 @@ MonoBehaviour:
       from10dTo20dCount: 500
     minimumSpeed: 0
     maximumSpeed: 0
+  debrisPerTurn: 400
+  turnDebrisSpread: 60
 --- !u!4 &862900322
 Transform:
   m_ObjectHideFlags: 0
@@ -2606,6 +2606,63 @@ Transform:
   - {fileID: 1820157188}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1870008502
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 5.87989
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 5.87989
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: d1b8746e04c244842845a1433595301c, type: 3}
+      propertyPath: m_Name
+      value: Solar+Panel
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d1b8746e04c244842845a1433595301c, type: 3}
 --- !u!1 &1917002301
 GameObject:
   m_ObjectHideFlags: 0
@@ -2963,3 +3020,4 @@ SceneRoots:
   - {fileID: 532593896}
   - {fileID: 1157050097}
   - {fileID: 2111930578}
+  - {fileID: 1870008502}

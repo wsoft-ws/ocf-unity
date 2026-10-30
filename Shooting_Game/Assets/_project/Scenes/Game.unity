@@ -429,6 +429,8 @@ MonoBehaviour:
   wave2Duration: 10
   wave3Duration: 10
   wave4Duration: 30
+  wave1And3Distance: 50
+  wave2And4Distance: 30
   turnRadius: 1600
   turnAccelerationAmount: 500
   minimumTurnSpeed: 0.01
@@ -619,7 +621,7 @@ RectTransform:
   m_GameObject: {fileID: 99629282}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -1.97453}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.08235429, y: 0.08235429, z: 0.08235429}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1389065039}
@@ -649,7 +651,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 248c1859bfd4d47e399c3d482d0d423a, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 0dc7c2794f4414587aa716823494f347, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -876,7 +878,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 911584951}
   - {fileID: 862900322}
   - {fileID: 94863871}
   - {fileID: 1400844873}
@@ -1276,8 +1277,6 @@ MonoBehaviour:
   - prefab: {fileID: 6145954211791405223, guid: 804cb251d3ae586498e5707572f0c085, type: 3}
     weight: 1
   initialSpeedMultiplier: 0.2
-  debrisPerTurn: 400
-  turnDebrisSpread: 60
   wave1:
     enemyPrefabs:
     - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
@@ -1372,6 +1371,31 @@ MonoBehaviour:
       from10dTo20dCount: 500
     minimumSpeed: 0
     maximumSpeed: 0
+  turningEnemySpawnCount: 500
+  turningEnemySpawnRadius: 200
+  turningEnemyPrefabs:
+  - prefab: {fileID: 6145954211791405223, guid: 804cb251d3ae586498e5707572f0c085, type: 3}
+    weight: 1
+  - prefab: {fileID: 3196947525638825291, guid: a54516a8f1928c7469c69c766738f750, type: 3}
+    weight: 1
+  - prefab: {fileID: 572423350234625000, guid: 5b853c48487eade4db10d7a65e207047, type: 3}
+    weight: 1
+  - prefab: {fileID: 512925168423088459, guid: 7804bd4a195584d41af36853f56db1c0, type: 3}
+    weight: 1
+  - prefab: {fileID: 8966934375553786914, guid: f9b21a0d5f1bd694b91fb37fac3b25ef, type: 3}
+    weight: 1
+  - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
+    weight: 50
+  - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
+    weight: 50
+  - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
+    weight: 50
+  - prefab: {fileID: 5792096471808976083, guid: 526313dcb16b38e4582a20f02abd627b, type: 3}
+    weight: 50
+  - prefab: {fileID: 7809878407614386349, guid: 08d290c88d132734988bd9b311467435, type: 3}
+    weight: 5
+  turningEnemyMinimumSpeed: 1
+  turningEnemyMaximumSpeed: 5
 --- !u!4 &862900322
 Transform:
   m_ObjectHideFlags: 0
@@ -1502,69 +1526,6 @@ Camera:
   m_CorrespondingSourceObject: {fileID: 3890391329473446688, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
   m_PrefabInstance: {fileID: 1820157187}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &911584949
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 911584951}
-  - component: {fileID: 911584950}
-  m_Layer: 0
-  m_Name: BackGroundMaker
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &911584950
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 911584949}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cdbb3923103b94738a56ee51ddbf1d6e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BackGroundMaker
-  gameManager: {fileID: 0}
-  backgroundPrefabs:
-  - {fileID: 611071134389333304, guid: ed368f0f902ed4532ab4a4182503a806, type: 3}
-  - {fileID: 611071134389333304, guid: 28ef1db06b25047a2a282b5da2e4c38a, type: 3}
-  - {fileID: 611071134389333304, guid: f37f2fad3c1084f7f91fd62fc01c1a2d, type: 3}
-  generateCount: 500
-  minimumDistance: 300
-  maximumDistance: 600
-  additionalBackgroundPrefabs:
-  - {fileID: 6729129731245536246, guid: c472b0eaa52b7432cabe285f29d77acd, type: 3}
-  additionalGenerateCount: 3
-  additionalMinimumDistance: 500
-  additionalMaximumDistance: 800
-  turnRadius: 1600
-  additionalClearance: 0
-  resultY: -1000
-  excludeAscentAndDescentRoutes: 1
-  useRandomRotation: 1
-  maximumAttemptsPerObject: 1000
---- !u!4 &911584951
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 911584949}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.16115, y: 0, z: 5.16443}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 532593896}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1131112862
 GameObject:
   m_ObjectHideFlags: 0
@@ -1670,7 +1631,7 @@ RectTransform:
   m_GameObject: {fileID: 1314707940}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -1.97453}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.08235429, y: 0.08235429, z: 0.08235429}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1389065039}
@@ -1700,7 +1661,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d1e479579189048689ee5cbf678a617d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: ece14fac544204237977630e185b956b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2229,7 +2190,7 @@ RectTransform:
   m_GameObject: {fileID: 1558029060}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -1.97453}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.08235429, y: 0.08235429, z: 0.08235429}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1389065039}
@@ -2259,7 +2220,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 6e5d3e641898246708e5d7c1f5624397, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 947d7cf5cbfe94069aebbe34019cf767, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2466,6 +2427,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1864566416}
     m_Modifications:
+    - target: {fileID: 3890391329473446688, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: far clip plane
+      value: 5000
+      objectReference: {fileID: 0}
     - target: {fileID: 5368248467748390832, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.16115
@@ -2543,13 +2508,25 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1927960802}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: aimPointerImage
+      value: 
+      objectReference: {fileID: 1314707942}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: impactEffectsParent
       value: 
       objectReference: {fileID: 1927960802}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: defaultPointerSprite
+      value: 
+      objectReference: {fileID: 21300000, guid: bf6ec4ca4ac8b4722bd36551dbcb25c0, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: leftPointerContainer
       value: 
       objectReference: {fileID: 75396196}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: pointerSizeMultiplier
+      value: 0.7
+      objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: rightPointerContainer
       value: 
@@ -2562,6 +2539,22 @@ PrefabInstance:
       propertyPath: shuttleSessionController
       value: 
       objectReference: {fileID: 1400844874}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: bf6ec4ca4ac8b4722bd36551dbcb25c0, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 89f8b2429e4fa47f8ab6ddd318467629, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[2]'
+      value: 
+      objectReference: {fileID: 21300000, guid: ece14fac544204237977630e185b956b, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[3]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 811c748ca5cd0400cbaa8fe02709a0f9, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2736,6 +2729,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1864566416}
     m_Modifications:
+    - target: {fileID: 3890391329473446688, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: far clip plane
+      value: 5000
+      objectReference: {fileID: 0}
     - target: {fileID: 5368248467748390832, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.16115
@@ -2813,13 +2810,25 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1927960802}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: aimPointerImage
+      value: 
+      objectReference: {fileID: 1558029062}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: impactEffectsParent
       value: 
       objectReference: {fileID: 1927960802}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: defaultPointerSprite
+      value: 
+      objectReference: {fileID: 21300000, guid: dd9dae1318bc448288c88b0a6e798709, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: leftPointerContainer
       value: 
       objectReference: {fileID: 75396196}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: pointerSizeMultiplier
+      value: 0.7
+      objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: rightPointerContainer
       value: 
@@ -2832,6 +2841,22 @@ PrefabInstance:
       propertyPath: shuttleSessionController
       value: 
       objectReference: {fileID: 1400844874}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: dd9dae1318bc448288c88b0a6e798709, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 9497917cad19d4079b1ebe1596510e4b, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[2]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 947d7cf5cbfe94069aebbe34019cf767, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[3]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 1f31848de846248908790cfef8a46427, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2850,6 +2875,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1864566416}
     m_Modifications:
+    - target: {fileID: 3890391329473446688, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: far clip plane
+      value: 5000
+      objectReference: {fileID: 0}
     - target: {fileID: 5368248467748390832, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.16115
@@ -2923,13 +2952,25 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1927960802}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: aimPointerImage
+      value: 
+      objectReference: {fileID: 99629284}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: impactEffectsParent
       value: 
       objectReference: {fileID: 1927960802}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: defaultPointerSprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 31e64aa64969b401bbe5daa0f46d6fb7, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: leftPointerContainer
       value: 
       objectReference: {fileID: 75396196}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: pointerSizeMultiplier
+      value: 0.7
+      objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: rightPointerContainer
       value: 
@@ -2942,6 +2983,22 @@ PrefabInstance:
       propertyPath: shuttleSessionController
       value: 
       objectReference: {fileID: 1400844874}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 31e64aa64969b401bbe5daa0f46d6fb7, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 651c5cd04ee1a4730bd19323ce1490ed, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[2]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 0dc7c2794f4414587aa716823494f347, type: 3}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: 'pointerSpritesByWarheadId.Array.data[3]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 889073443c85047f6a13987ea26bf9f5, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -207,11 +207,19 @@ MonoBehaviour:
   shuttleAimY: 0.5
   shuttleScreen: center
   aimPointer: {fileID: 0}
+  aimPointerImage: {fileID: 0}
+  defaultPointerSprite: {fileID: 0}
+  pointerSpritesByWarheadId:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   leftPointerContainer: {fileID: 0}
   centerPointerContainer: {fileID: 0}
   rightPointerContainer: {fileID: 0}
   invertAimY: 0
   hidePointerWhenInvalid: 1
+  pointerSizeMultiplier: 1
   useInspectorAimDebug: 0
   inspectorDebugScreen: 1
   inspectorDebugAimX: 0.5

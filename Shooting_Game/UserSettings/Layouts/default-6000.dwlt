@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_PixelRect:
     serializedVersion: 2
-    x: -3
+    x: 0
     y: 61
     width: 1470
     height: 895
@@ -300,8 +300,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "UnityEditor.MainToolbarWindow\u200B"
   m_Pos:
     serializedVersion: 2
-    x: -3
-    y: 61
+    x: 0
+    y: 0
     width: 1470
     height: 36
   m_SerializedDataModeController:
@@ -604,8 +604,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "Hierarchy\u200B"
   m_Pos:
     serializedVersion: 2
-    x: -3
-    y: 97
+    x: 0
+    y: 24
     width: 225
     height: 471.5
   m_SerializedDataModeController:
@@ -638,8 +638,8 @@ MonoBehaviour:
       - m_Data: 69326
       m_RenameOverlay:
         m_UserAcceptedRename: 0
-        m_Name: EnemySpawner
-        m_OriginalName: EnemySpawner
+        m_Name: 
+        m_OriginalName: 
         m_EditFieldRect:
           serializedVersion: 2
           x: 0
@@ -647,10 +647,10 @@ MonoBehaviour:
           width: 0
           height: 0
         m_UserData:
-          m_Data: 69220
+          m_Data: 0
         m_IsWaitingForDelay: 0
         m_IsRenaming: 0
-        m_OriginalEventType: 0
+        m_OriginalEventType: 11
         m_IsRenamingFilename: 0
         m_TrimLeadingAndTrailingWhitespace: 0
         m_ClientGUIView: {fileID: 8}
@@ -682,8 +682,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "Scene\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 223
-    y: 97
+    x: 227
+    y: 24
     width: 690.5
     height: 471.5
   m_SerializedDataModeController:
@@ -1310,7 +1310,7 @@ MonoBehaviour:
   m_Size:
     m_Target: 25.797165
     speed: 2
-    m_Value: 25.472391
+    m_Value: 25.797165
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -1468,8 +1468,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "Project\u200B"
   m_Pos:
     serializedVersion: 2
-    x: -3
-    y: 594.5
+    x: 0
+    y: 521.5
     width: 917.5
     height: 315.5
   m_SerializedDataModeController:
@@ -1518,15 +1518,7 @@ MonoBehaviour:
     - m_Data: 71914
     m_LastClickedID:
       m_Data: 71914
-    m_ExpandedIDs:
-    - m_Data: 0
-    - m_Data: 69028
-    - m_Data: 69030
-    - m_Data: 69094
-    - m_Data: 69100
-    - m_Data: 69104
-    - m_Data: 71850
-    - m_Data: 72476
+    m_ExpandedIDs: []
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1557,8 +1549,7 @@ MonoBehaviour:
     m_SelectedIDs: []
     m_LastClickedID:
       m_Data: 0
-    m_ExpandedIDs:
-    - m_Data: 0
+    m_ExpandedIDs: []
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -1651,8 +1642,8 @@ MonoBehaviour:
     m_TextWithWhitespace: "Inspector\u200B"
   m_Pos:
     serializedVersion: 2
-    x: 915.5
-    y: 97
+    x: 919.5
+    y: 24
     width: 550.5
     height: 813
   m_SerializedDataModeController:

@@ -343,6 +343,12 @@ public class Shooter : MonoBehaviour
             shuttleSessionController.SendElementario(podId, warheadId);
     }
 
+    public void RecordShotHit(string hitKind)
+    {
+        if (shuttleSessionController != null && podId >= 0)
+            shuttleSessionController.RecordShotHit(podId, hitKind);
+    }
+
     public bool SetExternalPlayerId(int externalId)
     {
         int index = externalId - 1;

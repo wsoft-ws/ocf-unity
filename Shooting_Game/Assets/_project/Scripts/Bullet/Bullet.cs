@@ -149,9 +149,28 @@ public class Bullet : MonoBehaviour
             gameManager.AddScore(ownerPlayerIndex, amount);
     }
 
+    // mantle側のelementarioKinds(apps/mantle/missions.go)と対応する並び。
+    private static readonly string[] ElementarioHitKinds =
+    {
+        "elementario_red",
+        "elementario_green",
+        "elementario_blue",
+        "elementario_yellow",
+        "elementario_purple"
+    };
+
     public void ApplyDefeatedEnemyEffect(int enemyEffectId)
     {
-        if (enemyEffectId <= 0 || ownerShooter == null)
+        if (ownerShooter == null)
+            return;
+
+        // shuttleへ撃破報告。sniperミッション(命中率)の集計にもここが必要。
+        ownerShooter.RecordShotHit(
+            enemyEffectId >= 1 && enemyEffectId <= 5
+                ? ElementarioHitKinds[enemyEffectId - 1]
+                : "enemy");
+
+        if (enemyEffectId <= 0)
             return;
 
         // ID 5は弾頭変更ではなく、次回以降のスコア倍率を+1する。

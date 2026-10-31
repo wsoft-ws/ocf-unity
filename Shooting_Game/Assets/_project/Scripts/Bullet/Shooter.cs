@@ -66,7 +66,7 @@ public class Shooter : MonoBehaviour
     [SerializeField] private RectTransform centerPointerContainer;
     [SerializeField] private RectTransform rightPointerContainer;
     [SerializeField] private bool invertAimY;
-    [SerializeField] private bool hidePointerWhenInvalid = true;
+    [SerializeField] private bool hidePointerWhenInvalid = false;
     [Tooltip("カーソルの元の大きさに掛ける倍率。1で等倍、2で2倍です。")]
     [SerializeField, Min(0f)] private float pointerSizeMultiplier = 1f;
 

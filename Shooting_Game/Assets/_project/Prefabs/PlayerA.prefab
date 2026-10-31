@@ -218,7 +218,7 @@ MonoBehaviour:
   centerPointerContainer: {fileID: 0}
   rightPointerContainer: {fileID: 0}
   invertAimY: 0
-  hidePointerWhenInvalid: 1
+  hidePointerWhenInvalid: 0
   pointerSizeMultiplier: 1
   useInspectorAimDebug: 0
   inspectorDebugScreen: 1

@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 8451582002684709161}
   - component: {fileID: -6070826672626190}
   - component: {fileID: 411147838133714948}
+  - component: {fileID: 5502390117712345678}
   m_Layer: 0
   m_Name: "\u30A8\u30EC\u30E1\u30F3\u30BF\u30EA\u30AA\u7D2B"
   m_TagString: Untagged
@@ -158,7 +159,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.252, y: 204.2, z: 3.705}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.5, y: 1.5, z: 1.5}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7508935609644828425}
@@ -197,7 +198,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 38710af90bb7947e8a77edb3ad798519, type: 2}
+  - {fileID: 2100000, guid: c44d644e51ccf50bc164a454a244e2b4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -288,3 +289,20 @@ MonoBehaviour:
   currentHealth: 0
   isDead: 0
   spawnedDuringWave1: 0
+--- !u!114 &5502390117712345678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7024827419886179867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0867e9304301cbbca9967e2747d0e52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpecialElementarioEffect
+  spinDegreesPerSecond: 60
+  targetRenderer: {fileID: 518775296345623205}
+  pulsesPerSecond: 1.2
+  minEmissionScale: 0.6
+  maxEmissionScale: 1.8

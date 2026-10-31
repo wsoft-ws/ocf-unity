@@ -1248,6 +1248,7 @@ GameObject:
   m_Component:
   - component: {fileID: 862900322}
   - component: {fileID: 862900321}
+  - component: {fileID: 862900330}
   m_Layer: 0
   m_Name: EnemySpawner
   m_TagString: Untagged
@@ -1255,6 +1256,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &862900330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 862900320}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12e00ac637e7aebfb5b917d8bd89a39f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BonusStageMeteor
+  gameManager: {fileID: 94863870}
+  meteorPrefab: {fileID: 3105522718004126601, guid: 6c7791dfc745fcabe7b34b2b81b93c86, type: 3}
+  meteorParent: {fileID: 0}
+  startOffset: {x: -45, y: 15, z: -150}
+  endOffset: {x: -30, y: 10, z: 250}
+  travelSeconds: 8
 --- !u!114 &862900321
 MonoBehaviour:
   m_ObjectHideFlags: 0

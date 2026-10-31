@@ -120,7 +120,6 @@ public class Shooter : MonoBehaviour
         ResolveAimPointerImage();
         UpdateAimPointerSprite();
         UpdateAimPointerSize();
-        HideAimPointer();
         SetupShotAudioSource();
     }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -31,6 +32,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private AudioClip preparationBackgroundMusic, gameBackgroundMusic, resultBackgroundMusic;
     [SerializeField] private AudioSource backgroundMusicSource;
     [SerializeField, Range(0f,1f)] private float backgroundMusicVolume = 1f;
+    [Tooltip("準備画面・リザルト画面のBGM(earth-station)用の音量")]
+    [SerializeField, Range(0f,1f)] private float earthStationBackgroundMusicVolume = 0.25f;
     [SerializeField] private bool loopPreparationBackgroundMusic = true, loopGameBackgroundMusic = true, loopResultBackgroundMusic = true;
     [Header("基地から出る音(session_prepare待機中~上昇完了まで)")]
     [SerializeField] private AudioClip earthStationLoopSound;
@@ -42,8 +45,10 @@ public class GameManager : MonoBehaviour
     [SerializeField, Range(0f,1f)] private float ascentMilestoneProgress = 0.2f;
     [SerializeField] private AudioClip decelerationTurnSound;
     [SerializeField] private AudioSource decelerationTurnSource;
+    [SerializeField, Range(0f,6f)] private float decelerationTurnVolume = 4f;
     [SerializeField] private AudioClip sessionEndSound;
     [SerializeField] private AudioSource sessionEndSource;
+    [SerializeField, Range(0f,6f)] private float sessionEndVolume = 4f;
     [Header("終了時の下降")]
     [SerializeField] private float resultY = -10f;
     [SerializeField, Min(0.01f)] private float returnDuration = 8f;
@@ -66,6 +71,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float totalRemainingTime, waveRemainingTime;
     [SerializeField] private int[] scores = new int[3];
     [SerializeField] private bool sessionEndSent;
+    private bool keyboardStartPending;
 
     public GameState CurrentState => currentState;
     public bool ShowAscentBackdrop => currentScreen == GameScreen.Preparation || currentState == GameState.BeforeStart || currentState == GameState.ReturningToResult || currentState == GameState.CameraDescending || currentScreen == GameScreen.Result;
@@ -130,7 +136,27 @@ public class GameManager : MonoBehaviour
     private static void SetCameraOutput(Transform root,int display){if(root==null)return;foreach(Camera c in root.GetComponentsInChildren<Camera>(true)){c.targetDisplay=display;c.enabled=true;}}
     private void ConfigureAudioListeners(){if(audioListenerCamera==null)audioListenerCamera=cameraB;SetListeners(cameraA,cameraA==audioListenerCamera);SetListeners(cameraB,cameraB==audioListenerCamera);SetListeners(cameraC,cameraC==audioListenerCamera);}
     private static void SetListeners(Transform root,bool value){if(root==null)return;foreach(AudioListener a in root.GetComponentsInChildren<AudioListener>(true))a.enabled=value;}
-    private void CheckStart(){if(allowKeyboardStart&&Keyboard.current!=null&&Keyboard.current.spaceKey.wasPressedThisFrame)StartPreparedSession();}
+    private void CheckStart()
+    {
+        if (!allowKeyboardStart || keyboardStartPending || Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame)
+            return;
+
+        keyboardStartPending = true;
+
+        if (shuttleSessionController != null)
+        {
+            shuttleSessionController.PlayPreshowThen(() =>
+            {
+                keyboardStartPending = false;
+                StartPreparedSession();
+            });
+        }
+        else
+        {
+            keyboardStartPending = false;
+            StartPreparedSession();
+        }
+    }
     public bool StartPreparedSession()
     {
         if (currentScreen == GameScreen.Result && currentState == GameState.Result)
@@ -168,19 +194,19 @@ public class GameManager : MonoBehaviour
     private void SetArcPose(Vector2 c,float angle,float y){float z=angle*Mathf.Deg2Rad;Vector2 p=c+new Vector2(Mathf.Cos(z),Mathf.Sin(z))*turnRadius;SetParentPoseWithY(p,180-angle,y);}
     private void SetParentPose(Vector2 p,float yaw)=>SetParentPoseWithY(p,yaw,gameplayY);
     private void SetParentPoseWithY(Vector2 p,float yaw,float y){cameraParent.position=new Vector3(routeOrigin.x+p.x,y,routeOrigin.z+p.y);cameraParent.rotation=initialRotation*Quaternion.Euler(0,yaw,0);}
-    public void CompleteStartPerformance(){if(currentState!=GameState.BeforeStart)return;PlayBackgroundMusic(gameBackgroundMusic,loopGameBackgroundMusic);StartWave(GameState.Wave1);}
-    private void CompleteReturnMovement(){if(currentState==GameState.Result)return;currentState=GameState.Result;PlaySessionEndSound();PlayBackgroundMusic(resultBackgroundMusic,loopResultBackgroundMusic);UpdateResultDisplay();ChangeScreen(GameScreen.Result);if(!sessionEndSent&&shuttleSessionController!=null&&shuttleSessionController.CurrentSessionId>=0){sessionEndSent=true;shuttleSessionController.SendSessionEndCompleted();}}
+    public void CompleteStartPerformance(){if(currentState!=GameState.BeforeStart)return;PlayBackgroundMusic(gameBackgroundMusic,loopGameBackgroundMusic,backgroundMusicVolume);StartWave(GameState.Wave1);}
+    private void CompleteReturnMovement(){if(currentState==GameState.Result)return;currentState=GameState.Result;PlaySessionEndSound();PlayBackgroundMusic(resultBackgroundMusic,loopResultBackgroundMusic,earthStationBackgroundMusicVolume);UpdateResultDisplay();ChangeScreen(GameScreen.Result);if(!sessionEndSent&&shuttleSessionController!=null&&shuttleSessionController.CurrentSessionId>=0){sessionEndSent=true;shuttleSessionController.SendSessionEndCompleted();}}
     public void CompleteCameraDescent(){if(currentState==GameState.CameraDescending)CompleteReturnMovement();} public void CompleteResultBoardSlide(){if(currentState!=GameState.Result)CompleteReturnMovement();}
     private void SetupBackgroundMusicSource(){if(backgroundMusicSource==null){backgroundMusicSource=GetComponent<AudioSource>();if(backgroundMusicSource==null)backgroundMusicSource=gameObject.AddComponent<AudioSource>();}backgroundMusicSource.playOnAwake=false;backgroundMusicSource.spatialBlend=0;}
-    private void PlayBackgroundMusic(AudioClip c,bool loop){SetupBackgroundMusicSource();backgroundMusicSource.Stop();backgroundMusicSource.clip=c;backgroundMusicSource.loop=loop;backgroundMusicSource.volume=backgroundMusicVolume;if(c!=null)backgroundMusicSource.Play();}
+    private void PlayBackgroundMusic(AudioClip c,bool loop,float volume){SetupBackgroundMusicSource();backgroundMusicSource.Stop();backgroundMusicSource.clip=c;backgroundMusicSource.loop=loop;backgroundMusicSource.volume=volume;if(c!=null)backgroundMusicSource.Play();}
     private void SetupEarthStationLoopSource(){if(earthStationLoopSource==null)earthStationLoopSource=gameObject.AddComponent<AudioSource>();earthStationLoopSource.playOnAwake=false;earthStationLoopSource.loop=true;earthStationLoopSource.spatialBlend=0;earthStationLoopSource.volume=earthStationLoopVolume;}
     private void PlayEarthStationLoop(){if(earthStationLoopSound==null)return;SetupEarthStationLoopSource();earthStationLoopSource.clip=earthStationLoopSound;earthStationLoopSource.Play();}
     private void StopEarthStationLoop(){if(earthStationLoopSource!=null)earthStationLoopSource.Stop();}
     private void SetupAscentMilestoneSource(){if(ascentMilestoneSource==null)ascentMilestoneSource=gameObject.AddComponent<AudioSource>();ascentMilestoneSource.playOnAwake=false;ascentMilestoneSource.spatialBlend=0;}
     private void PlayAscentMilestoneSound(){if(ascentMilestoneSound==null)return;SetupAscentMilestoneSource();ascentMilestoneSource.PlayOneShot(ascentMilestoneSound);}
-    private void SetupDecelerationTurnSource(){if(decelerationTurnSource==null)decelerationTurnSource=gameObject.AddComponent<AudioSource>();decelerationTurnSource.playOnAwake=false;decelerationTurnSource.spatialBlend=0;}
+    private void SetupDecelerationTurnSource(){if(decelerationTurnSource==null)decelerationTurnSource=gameObject.AddComponent<AudioSource>();decelerationTurnSource.playOnAwake=false;decelerationTurnSource.spatialBlend=0;decelerationTurnSource.volume=decelerationTurnVolume;}
     private void PlayDecelerationTurnSound(){if(decelerationTurnSound==null)return;SetupDecelerationTurnSource();decelerationTurnSource.PlayOneShot(decelerationTurnSound);}
-    private void SetupSessionEndSource(){if(sessionEndSource==null)sessionEndSource=gameObject.AddComponent<AudioSource>();sessionEndSource.playOnAwake=false;sessionEndSource.spatialBlend=0;}
+    private void SetupSessionEndSource(){if(sessionEndSource==null)sessionEndSource=gameObject.AddComponent<AudioSource>();sessionEndSource.playOnAwake=false;sessionEndSource.spatialBlend=0;sessionEndSource.volume=sessionEndVolume;}
     private void PlaySessionEndSound(){if(sessionEndSound==null)return;SetupSessionEndSource();sessionEndSource.PlayOneShot(sessionEndSound);}
     private void ApplyCameraLocalTransforms(){SetCameraLocal(cameraA,new Vector3(-.5f,cameraLocalHeight,0),-90);SetCameraLocal(cameraB,new Vector3(0,cameraLocalHeight,.5f),0);SetCameraLocal(cameraC,new Vector3(.5f,cameraLocalHeight,0),90);}
     private static void SetCameraLocal(Transform t,Vector3 p,float y){if(t==null)return;t.localPosition=p;t.localRotation=Quaternion.Euler(0,y,0);}
@@ -189,7 +215,7 @@ public class GameManager : MonoBehaviour
     private int[] CalculateRanks(){int[] r={1,1,1};for(int i=0;i<3;i++)for(int j=0;j<3;j++)if(scores[j]>scores[i])r[i]++;return r;}
     private void CheckReset(){if(Keyboard.current==null)return;bool shift=Keyboard.current.leftShiftKey.isPressed||Keyboard.current.rightShiftKey.isPressed;if(shift&&Keyboard.current.escapeKey.wasPressedThisFrame)ResetGame();}
     private void ResetGame(){foreach(Bullet b in FindObjectsByType<Bullet>(FindObjectsSortMode.None))if(b != null) Destroy(b.gameObject);foreach(Enemy e in FindObjectsByType<Enemy>(FindObjectsSortMode.None))if(e != null) Destroy(e.gameObject);EnsureScoreArray();System.Array.Clear(scores,0,3);sessionEndSent=false;ShowPreparation();}
-    private void ShowPreparation(){PlayBackgroundMusic(preparationBackgroundMusic,loopPreparationBackgroundMusic);PlayEarthStationLoop();currentState=GameState.None;totalRemainingTime=TotalDuration;sessionEndSent=false;waveRemainingTime=0;StopMovement();cameraParent.position=new Vector3(routeOrigin.x,resultY,routeOrigin.z);cameraParent.rotation=initialRotation;ApplyCameraLocalTransforms();ChangeScreen(GameScreen.Preparation);UpdateTimerText();UpdateScoreText();UpdateResultDisplay();}
+    private void ShowPreparation(){PlayBackgroundMusic(preparationBackgroundMusic,loopPreparationBackgroundMusic,earthStationBackgroundMusicVolume);PlayEarthStationLoop();currentState=GameState.None;totalRemainingTime=TotalDuration;sessionEndSent=false;waveRemainingTime=0;StopMovement();cameraParent.position=new Vector3(routeOrigin.x,resultY,routeOrigin.z);cameraParent.rotation=initialRotation;ApplyCameraLocalTransforms();ChangeScreen(GameScreen.Preparation);UpdateTimerText();UpdateScoreText();UpdateResultDisplay();}
     private void ChangeScreen(GameScreen screen)
     {
         currentScreen = screen;
@@ -213,5 +239,5 @@ public class GameManager : MonoBehaviour
     private void UpdateScoreText(){if(scoreTexts==null)return;for(int i=0;i<scoreTexts.Length;i++)if(scoreTexts[i] != null) scoreTexts[i].text=$"スコア {(scores!=null&&i<scores.Length?scores[i]:0)}";}
     private void EnsureScoreArray(){if(scores==null||scores.Length!=3)scores=new int[3];} private bool IsValidPlayerIndex(int i)=>scores!=null&&i>=0&&i<scores.Length;
     private static bool IsWave(GameState s)=>s==GameState.Wave1||s==GameState.Wave2||s==GameState.Wave3||s==GameState.Wave4; private static bool IsTurning(GameState s)=>s==GameState.TurningToWave2||s==GameState.TurningToWave3||s==GameState.TurningToWave4||s==GameState.ReturningToResult;
-    private void OnValidate(){backgroundMusicVolume=Mathf.Clamp01(backgroundMusicVolume);returnDuration=Mathf.Max(.01f,returnDuration);wave1And3Distance=Mathf.Max(.01f,wave1And3Distance);wave2And4Distance=Mathf.Max(.01f,wave2And4Distance);}
+    private void OnValidate(){backgroundMusicVolume=Mathf.Clamp01(backgroundMusicVolume);earthStationBackgroundMusicVolume=Mathf.Clamp01(earthStationBackgroundMusicVolume);returnDuration=Mathf.Max(.01f,returnDuration);wave1And3Distance=Mathf.Max(.01f,wave1And3Distance);wave2And4Distance=Mathf.Max(.01f,wave2And4Distance);}
 }

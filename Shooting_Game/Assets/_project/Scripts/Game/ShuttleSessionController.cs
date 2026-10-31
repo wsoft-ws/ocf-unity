@@ -86,6 +86,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
     [Header("session_ready(success)返信前のプレショー音")]
     [SerializeField] private AudioClip sessionReadyPreshowSound;
     [SerializeField] private AudioSource sessionReadyPreshowSource;
+    [SerializeField, Range(0f, 6f)] private float sessionReadyPreshowVolume = 4f;
 
     [Header("受信イベント")]
     [Tooltip("playerIndex, podId, warheadId")]
@@ -644,25 +645,46 @@ public sealed class ShuttleSessionController : MonoBehaviour
         });
     }
 
+    /// <summary>
+    /// スペースキーでのデバッグ開始時など、Shuttle通信を介さずにプレショー音を鳴らしてから
+    /// 処理を続けたい場合に呼び出します。
+    /// </summary>
+    public void PlayPreshowThen(Action onComplete)
+    {
+        StartCoroutine(PlayPreshowThenInvoke(onComplete));
+    }
+
+    private IEnumerator PlayPreshowThenInvoke(Action onComplete)
+    {
+        yield return PlayPreshowRoutine();
+        onComplete?.Invoke();
+    }
+
     private IEnumerator PlayPreshowThenSendSessionReady(int sid)
     {
-        if (sessionReadyPreshowSound != null)
-        {
-            if (sessionReadyPreshowSource == null)
-                sessionReadyPreshowSource = gameObject.AddComponent<AudioSource>();
-
-            sessionReadyPreshowSource.playOnAwake = false;
-            sessionReadyPreshowSource.spatialBlend = 0;
-            sessionReadyPreshowSource.clip = sessionReadyPreshowSound;
-            sessionReadyPreshowSource.Play();
-
-            yield return new WaitWhile(() => sessionReadyPreshowSource.isPlaying);
-        }
+        yield return PlayPreshowRoutine();
 
         SendSessionReady(sid, true);
 
         if (startGameAfterPrepare)
             StartPreparedGame();
+    }
+
+    private IEnumerator PlayPreshowRoutine()
+    {
+        if (sessionReadyPreshowSound == null)
+            yield break;
+
+        if (sessionReadyPreshowSource == null)
+            sessionReadyPreshowSource = gameObject.AddComponent<AudioSource>();
+
+        sessionReadyPreshowSource.playOnAwake = false;
+        sessionReadyPreshowSource.spatialBlend = 0;
+        sessionReadyPreshowSource.volume = sessionReadyPreshowVolume;
+        sessionReadyPreshowSource.clip = sessionReadyPreshowSound;
+        sessionReadyPreshowSource.Play();
+
+        yield return new WaitWhile(() => sessionReadyPreshowSource.isPlaying);
     }
 
     private void StartPreparedGame()

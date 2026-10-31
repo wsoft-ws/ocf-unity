@@ -71,7 +71,25 @@ public class GameManager : MonoBehaviour
     private void Start()=>ShowPreparation();
     private void Update(){CheckReset();if(currentScreen==GameScreen.Preparation)CheckStart();else if(currentScreen==GameScreen.Game)UpdateGame();}
     private void CreatePlayHuds(){Transform[] roots={cameraA,cameraB,cameraC};for(int i=0;i<3;i++){Camera c=roots[i]!=null?roots[i].GetComponentInChildren<Camera>(true):null;if(c==null)continue;GameObject h=new GameObject($"Main Play HUD {i+1}",typeof(RectTransform));h.transform.SetParent(transform,false);h.AddComponent<MainPlayHud>().Initialize(this,i,c.targetDisplay);}}
-    private void ConfigureThreeDisplays(){SetCameraOutput(cameraA,0);SetCameraOutput(cameraB,1);SetCameraOutput(cameraC,2);if(!activateAdditionalDisplays)return;for(int i=1;i<Display.displays.Length&&i<3;i++)Display.displays[i].Activate();}
+    [System.Serializable]
+    private class DisplaySettings{public int leftDisplay=0;public int centerDisplay=1;public int rightDisplay=2;}
+
+    private void ConfigureThreeDisplays(){DisplaySettings s=LoadDisplaySettings();SetCameraOutput(cameraA,s.leftDisplay);SetCameraOutput(cameraB,s.centerDisplay);SetCameraOutput(cameraC,s.rightDisplay);if(!activateAdditionalDisplays)return;ActivateDisplay(s.leftDisplay);ActivateDisplay(s.centerDisplay);ActivateDisplay(s.rightDisplay);}
+    private static void ActivateDisplay(int index){if(index<=0||index>=Display.displays.Length)return;Display.displays[index].Activate();}
+    private static DisplaySettings LoadDisplaySettings()
+    {
+        try
+        {
+            string path=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath),"settings.json");
+            if(System.IO.File.Exists(path))
+                return JsonUtility.FromJson<DisplaySettings>(System.IO.File.ReadAllText(path));
+        }
+        catch(System.Exception e)
+        {
+            Debug.LogWarning($"settings.jsonの読み込みに失敗しました。既定の画面配置(0,1,2)を使用します: {e.Message}");
+        }
+        return new DisplaySettings();
+    }
     private static void SetCameraOutput(Transform root,int display){if(root==null)return;foreach(Camera c in root.GetComponentsInChildren<Camera>(true)){c.targetDisplay=display;c.enabled=true;}}
     private void ConfigureAudioListeners(){if(audioListenerCamera==null)audioListenerCamera=cameraB;SetListeners(cameraA,cameraA==audioListenerCamera);SetListeners(cameraB,cameraB==audioListenerCamera);SetListeners(cameraC,cameraC==audioListenerCamera);}
     private static void SetListeners(Transform root,bool value){if(root==null)return;foreach(AudioListener a in root.GetComponentsInChildren<AudioListener>(true))a.enabled=value;}

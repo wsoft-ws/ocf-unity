@@ -137,7 +137,8 @@ public sealed class MainPlayHud : MonoBehaviour
             case GameManager.GameState.Wave3: return "03 / CHAIN REACTION";
             case GameManager.GameState.Wave4: return "04 / THE LAST SIGNAL";
             case GameManager.GameState.BeforeStart: return "LAUNCH / SYSTEM ONLINE";
-            case GameManager.GameState.ReturningToResult: return "RETURN / HOMEBOUND";
+            case GameManager.GameState.ReturningToResult:
+            case GameManager.GameState.CameraDescending: return "RETURN / HOMEBOUND";
             default: return "TRANSIT / KEEP FIRING";
         }
     }

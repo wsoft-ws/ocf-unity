@@ -13,6 +13,14 @@ public class Bullet : MonoBehaviour
     [Tooltip("AudioSourceとImpactSoundPlayerが付いた、見た目と当たり判定のないプレハブ")]
     [SerializeField] private GameObject impactSoundPrefab;
 
+    [Header("軌跡")]
+    [Tooltip("設定すると、弾の通った跡に光る軌跡を描きます。色は弾のマテリアルの発光色(なければ基本色)から取ります。")]
+    [SerializeField] private Material trailMaterial;
+    [Tooltip("軌跡が消えるまでの秒数。長いほど尾が伸びます。")]
+    [SerializeField, Min(0f)] private float trailTime = 0.25f;
+    [Tooltip("軌跡の根元の太さ。弾のスケールに掛けます(1で弾の直径と同じ)。")]
+    [SerializeField, Min(0f)] private float trailWidth = 0.8f;
+
     [Header("寿命")]
     [SerializeField, Min(0)] private int lifetimeFrames = 300;
 
@@ -39,6 +47,50 @@ public class Bullet : MonoBehaviour
     protected virtual void Awake()
     {
         remainingLifetimeFrames = Mathf.Max(0, lifetimeFrames);
+        SetupTrail();
+    }
+
+    private void SetupTrail()
+    {
+        if (trailMaterial == null || trailTime <= 0f)
+            return;
+
+        TrailRenderer trail = GetComponent<TrailRenderer>();
+        if (trail == null)
+            trail = gameObject.AddComponent<TrailRenderer>();
+
+        Color color = GetTrailColor();
+        Gradient gradient = new Gradient();
+        gradient.SetKeys(
+            new[] { new GradientColorKey(color, 0f), new GradientColorKey(color, 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+
+        trail.sharedMaterial = trailMaterial;
+        trail.time = trailTime;
+        trail.widthMultiplier = trailWidth * transform.lossyScale.x;
+        trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+        trail.colorGradient = gradient;
+        trail.minVertexDistance = 0.1f;
+        trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        trail.receiveShadows = false;
+    }
+
+    // 弾の色に合わせる。頂点色は1を超えられないので、明るさはtrailMaterial側(加算合成・HDRの基本色)で出す
+    private Color GetTrailColor()
+    {
+        Renderer ownRenderer = GetComponent<MeshRenderer>();
+        Material material = ownRenderer != null ? ownRenderer.sharedMaterial : null;
+        if (material == null)
+            return Color.white;
+
+        Color color = material.IsKeywordEnabled("_EMISSION") && material.HasProperty("_EmissionColor")
+            ? material.GetColor("_EmissionColor")
+            : material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : Color.white;
+        float max = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
+        if (max > 1f)
+            color /= max;
+        color.a = 1f;
+        return color;
     }
 
     protected virtual void Update()
@@ -198,6 +250,8 @@ public class Bullet : MonoBehaviour
     protected virtual void OnValidate()
     {
         damage = Mathf.Max(0, damage);
+        trailTime = Mathf.Max(0f, trailTime);
+        trailWidth = Mathf.Max(0f, trailWidth);
         lifetimeFrames = Mathf.Max(0, lifetimeFrames);
     }
 }

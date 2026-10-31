@@ -58,6 +58,7 @@ public class GameManager : MonoBehaviour
     public GameState CurrentState => currentState;
     public bool ShowAscentBackdrop => currentScreen == GameScreen.Preparation || currentState == GameState.BeforeStart || currentState == GameState.ReturningToResult || currentState == GameState.CameraDescending || currentScreen == GameScreen.Result;
     public float AscentProgress => Mathf.InverseLerp(resultY, gameplayY, cameraParent.position.y);
+    // 最後のボーナスステージ(ReturningToResult)までは撃てる。カメラが下降し始めたら(CameraDescending)撃てない。発射音もShooter側でこの判定の後に鳴らす
     public bool CanShoot => IsWave(currentState) || IsTurning(currentState);
     public float TotalRemainingTime => totalRemainingTime;
     public Transform CameraParent => cameraParent;
@@ -149,7 +150,7 @@ public class GameManager : MonoBehaviour
     private void FinishCurrentWave(){GameState f=currentState;SetWaveProgress(f,1);float r=turnRadius,a=wave1And3Distance,b=wave2And4Distance;switch(f){case GameState.Wave1:currentState=GameState.TurningToWave2;StartArc(new Vector2(r,a),180,90,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave2),()=>StartWave(GameState.Wave2));break;case GameState.Wave2:currentState=GameState.TurningToWave3;StartArc(new Vector2(r+b,a),90,0,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave3),()=>StartWave(GameState.Wave3));break;case GameState.Wave3:currentState=GameState.TurningToWave4;StartArc(new Vector2(r+b,0),0,-90,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave4),()=>StartWave(GameState.Wave4));break;case GameState.Wave4:currentState=GameState.ReturningToResult;totalRemainingTime=0;UpdateTimerText();StartArc(new Vector2(r,0),-90,-180,GetWaveMoveSpeed(f),minimumTurnSpeed,Descend);break;}}
     private void StartArc(Vector2 c,float sa,float ea,float ss,float es,System.Action done){StopMovement();movementCoroutine=StartCoroutine(MoveArc(c,sa,ea,ss,es,done));}
     private IEnumerator MoveArc(Vector2 c,float sa,float ea,float ss,float es,System.Action done){float t=0,q=Mathf.PI*.5f,sign=ea<sa?-1:1;while(t<q){t=Mathf.Min(q,t+CalculateTurnSpeed(t,ss,es)/turnRadius*Time.deltaTime);SetArcPose(c,sa+sign*t*Mathf.Rad2Deg,gameplayY);yield return null;}SetArcPose(c,ea,gameplayY);movementCoroutine=null;done?.Invoke();}
-    private void Descend(){movementCoroutine=StartCoroutine(DescendRoutine());}
+    private void Descend(){currentState=GameState.CameraDescending;movementCoroutine=StartCoroutine(DescendRoutine());}
     private IEnumerator DescendRoutine(){Vector3 s=cameraParent.position,e=new Vector3(routeOrigin.x,resultY,routeOrigin.z);for(float t=0;t<returnDuration;){t+=Time.deltaTime;float p=Mathf.Clamp01(t/returnDuration),d=p-Mathf.Sin(2*Mathf.PI*p)/(2*Mathf.PI);cameraParent.position=Vector3.LerpUnclamped(s,e,d);yield return null;}cameraParent.position=e;movementCoroutine=null;CompleteReturnMovement();}
     private float CalculateTurnSpeed(float t,float s,float e){float q=Mathf.PI*.5f;t=Mathf.Clamp(t,0,q);return Mathf.Max(minimumTurnSpeed,((q-t)*s+t*e)/q+turnAccelerationAmount*Mathf.Sin(2*t))*routeSpeedMultiplier;}
     private void SetArcPose(Vector2 c,float angle,float y){float z=angle*Mathf.Deg2Rad;Vector2 p=c+new Vector2(Mathf.Cos(z),Mathf.Sin(z))*turnRadius;SetParentPoseWithY(p,180-angle,y);}

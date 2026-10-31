@@ -141,6 +141,7 @@ GameObject:
   - component: {fileID: 8451582002684709161}
   - component: {fileID: -6070826672626190}
   - component: {fileID: 411147838133714948}
+  - component: {fileID: 6613401228823456789}
   m_Layer: 0
   m_Name: "\u30A8\u30EC\u30E1\u30F3\u30BF\u30EA\u30AA\u9EC4"
   m_TagString: Untagged
@@ -287,3 +288,17 @@ MonoBehaviour:
   visualModelPrefab: {fileID: 919132149155446097, guid: 055159b51e36e35439b659d021bd6060, type: 3}
   visualModelMaterial: {fileID: 2100000, guid: a6920e9d4ab6e3c44ac1fcb9a0dc4294, type: 2}
   visualModelScale: 0.5
+--- !u!114 &6613401228823456789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7024827419886179867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72d77f1773432fdb8b8ccd2d72496ba6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RandomSpin
+  minDegreesPerSecond: 15
+  maxDegreesPerSecond: 35

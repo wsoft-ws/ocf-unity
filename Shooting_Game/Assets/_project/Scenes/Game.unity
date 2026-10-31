@@ -1259,36 +1259,36 @@ MonoBehaviour:
   enemysParent: {fileID: 867065382}
   commonEnemyPrefabs:
   - prefab: {fileID: 411147838133714948, guid: 63c9acb16d1724eeeb41db54b79139f5, type: 3}
-    weight: 1
+    weight: 4
   - prefab: {fileID: 411147838133714948, guid: 97ce1182fc4444d3e84671fddd7733ed, type: 3}
-    weight: 3
+    weight: 12
   - prefab: {fileID: 411147838133714948, guid: 0780f81f16ed14d48a29da13dee85a0c, type: 3}
-    weight: 3
+    weight: 12
   - prefab: {fileID: 411147838133714948, guid: 3ec6044c07d6248e5a2bee6d7ae48a70, type: 3}
-    weight: 3
+    weight: 12
   - prefab: {fileID: 411147838133714948, guid: 3454604688cc14a24a887a93fde4bd06, type: 3}
-    weight: 3
+    weight: 12
   - prefab: {fileID: 4695772811442003279, guid: 4d03ad87c117140e0a63560fcff9302f, type: 3}
-    weight: 100
+    weight: 500
   - prefab: {fileID: 5388758845392560089, guid: 2202f781341968b4a8e5b3c893afecf1, type: 3}
-    weight: 1
+    weight: 5
   - prefab: {fileID: 7809878407614386349, guid: 08d290c88d132734988bd9b311467435, type: 3}
-    weight: 1
+    weight: 5
   - prefab: {fileID: 3867975167697566280, guid: ecfcfd5ae45acb34f8f8e702d7b2ec3c, type: 3}
-    weight: 2
+    weight: 10
   - prefab: {fileID: 6145954211791405223, guid: 804cb251d3ae586498e5707572f0c085, type: 3}
-    weight: 1
+    weight: 5
   initialSpeedMultiplier: 0.2
   wave1:
     enemyPrefabs:
     - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
-      weight: 100
+      weight: 500
     - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
-      weight: 10
+      weight: 50
     - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
-      weight: 100
+      weight: 500
     - prefab: {fileID: 5792096471808976083, guid: 526313dcb16b38e4582a20f02abd627b, type: 3}
-      weight: 100
+      weight: 500
     spawnCounts:
       within1_5dCount: 300
       from1_5dTo3dCount: 300
@@ -1300,29 +1300,29 @@ MonoBehaviour:
   wave2:
     enemyPrefabs:
     - prefab: {fileID: 3196947525638825291, guid: a54516a8f1928c7469c69c766738f750, type: 3}
-      weight: 1
-    - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
-      weight: 20
-    - prefab: {fileID: 4956436123732342496, guid: 8cd87838dd441c44184cdeeddb13c11d, type: 3}
-      weight: 20
-    - prefab: {fileID: 8966934375553786914, guid: f9b21a0d5f1bd694b91fb37fac3b25ef, type: 3}
-      weight: 10
-    - prefab: {fileID: 572423350234625000, guid: 5b853c48487eade4db10d7a65e207047, type: 3}
-      weight: 1
-    - prefab: {fileID: 512925168423088459, guid: 7804bd4a195584d41af36853f56db1c0, type: 3}
-      weight: 1
-    - prefab: {fileID: 4005572258510348584, guid: 065e8fa633d044449ad54632ec94240a, type: 3}
-      weight: 10
-    - prefab: {fileID: 2453986760741599514, guid: ffcd16a28467a8f49b63a46c9d9d21dc, type: 3}
       weight: 5
-    - prefab: {fileID: 5792096471808976083, guid: 526313dcb16b38e4582a20f02abd627b, type: 3}
-      weight: 100
     - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
-      weight: 10
+      weight: 100
+    - prefab: {fileID: 4956436123732342496, guid: 8cd87838dd441c44184cdeeddb13c11d, type: 3}
+      weight: 100
+    - prefab: {fileID: 8966934375553786914, guid: f9b21a0d5f1bd694b91fb37fac3b25ef, type: 3}
+      weight: 50
+    - prefab: {fileID: 572423350234625000, guid: 5b853c48487eade4db10d7a65e207047, type: 3}
+      weight: 5
+    - prefab: {fileID: 512925168423088459, guid: 7804bd4a195584d41af36853f56db1c0, type: 3}
+      weight: 5
+    - prefab: {fileID: 4005572258510348584, guid: 065e8fa633d044449ad54632ec94240a, type: 3}
+      weight: 50
+    - prefab: {fileID: 2453986760741599514, guid: ffcd16a28467a8f49b63a46c9d9d21dc, type: 3}
+      weight: 25
+    - prefab: {fileID: 5792096471808976083, guid: 526313dcb16b38e4582a20f02abd627b, type: 3}
+      weight: 500
+    - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
+      weight: 50
     - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
-      weight: 8
+      weight: 40
     - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
-      weight: 1
+      weight: 5
     spawnCounts:
       within1_5dCount: 500
       from1_5dTo3dCount: 500
@@ -1334,27 +1334,27 @@ MonoBehaviour:
   wave3:
     enemyPrefabs:
     - prefab: {fileID: 8966934375553786914, guid: f9b21a0d5f1bd694b91fb37fac3b25ef, type: 3}
-      weight: 10
-    - prefab: {fileID: 4956436123732342496, guid: 8cd87838dd441c44184cdeeddb13c11d, type: 3}
-      weight: 40
-    - prefab: {fileID: 5393767511055724599, guid: c68769fe40362434eab590d1ca52e5fb, type: 3}
-      weight: 10
-    - prefab: {fileID: 3196947525638825291, guid: a54516a8f1928c7469c69c766738f750, type: 3}
-      weight: 5
-    - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
-      weight: 100
-    - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
-      weight: 10
-    - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
-      weight: 100
-    - prefab: {fileID: 4005572258510348584, guid: 065e8fa633d044449ad54632ec94240a, type: 3}
-      weight: 100
-    - prefab: {fileID: 2442350140977110679, guid: 3e10ac4497a5b2a49b71bae0ededc3a5, type: 3}
-      weight: 100
-    - prefab: {fileID: -4269641513922032945, guid: 555cfd9578f1848409ac858f95ebf6ff, type: 3}
       weight: 50
+    - prefab: {fileID: 4956436123732342496, guid: 8cd87838dd441c44184cdeeddb13c11d, type: 3}
+      weight: 200
+    - prefab: {fileID: 5393767511055724599, guid: c68769fe40362434eab590d1ca52e5fb, type: 3}
+      weight: 50
+    - prefab: {fileID: 3196947525638825291, guid: a54516a8f1928c7469c69c766738f750, type: 3}
+      weight: 25
+    - prefab: {fileID: 4486439412508502042, guid: 9dda6513b94c0b1449a78ea0f0118f9a, type: 3}
+      weight: 500
+    - prefab: {fileID: 1416115364255488875, guid: d71e859394bdcba45a37532274cb9a45, type: 3}
+      weight: 50
+    - prefab: {fileID: 6540636359414281382, guid: 2366a8d1e4bd4b74cb4cbec5ad6e79d2, type: 3}
+      weight: 500
+    - prefab: {fileID: 4005572258510348584, guid: 065e8fa633d044449ad54632ec94240a, type: 3}
+      weight: 500
+    - prefab: {fileID: 2442350140977110679, guid: 3e10ac4497a5b2a49b71bae0ededc3a5, type: 3}
+      weight: 500
+    - prefab: {fileID: -4269641513922032945, guid: 555cfd9578f1848409ac858f95ebf6ff, type: 3}
+      weight: 250
     - prefab: {fileID: 572423350234625000, guid: 5b853c48487eade4db10d7a65e207047, type: 3}
-      weight: 30
+      weight: 150
     spawnCounts:
       within1_5dCount: 500
       from1_5dTo3dCount: 500

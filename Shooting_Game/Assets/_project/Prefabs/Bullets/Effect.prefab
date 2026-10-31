@@ -49,7 +49,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4481293852238600053}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -100,8 +100,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 4481293852238600053}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d6e0b7d650c984ddb9e372592c824ffa, type: 3}
+  m_Script: {fileID: 11500000, guid: ca6188541ecc293954093350b7f8362b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FrameLifetime
-  lifetimeFrames: 50
-  remainingLifetimeFrames: 0
+  m_EditorClassIdentifier: Assembly-CSharp::ExplosionEffect
+  fireMaterial: {fileID: 2100000, guid: beafb48d16b6bc2897af1112001c9c3b, type: 2}
+  smokeMaterial: {fileID: 2100000, guid: d80ebec83979ca2e8f3b77e75b8a856a, type: 2}
+  size: 1
+  destroyAfterSeconds: 2
+  lightColor: {r: 1, g: 0.6, b: 0.25, a: 1}
+  lightIntensity: 8
+  lightRange: 10
+  lightDuration: 0.25

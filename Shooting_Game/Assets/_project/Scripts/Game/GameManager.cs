@@ -83,6 +83,9 @@ public class GameManager : MonoBehaviour
             string path=System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath),"settings.json");
             if(System.IO.File.Exists(path))
                 return JsonUtility.FromJson<DisplaySettings>(System.IO.File.ReadAllText(path));
+            DisplaySettings defaults=new DisplaySettings();
+            System.IO.File.WriteAllText(path,JsonUtility.ToJson(defaults,true));
+            return defaults;
         }
         catch(System.Exception e)
         {

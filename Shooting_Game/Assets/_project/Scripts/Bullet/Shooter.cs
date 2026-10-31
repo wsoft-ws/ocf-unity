@@ -106,6 +106,43 @@ public class Shooter : MonoBehaviour
     [SerializeField, Min(0f)] private float shotSoundMinimumDistance = 1f;
     [SerializeField, Min(0.01f)] private float shotSoundMaximumDistance = 100f;
 
+    [System.Serializable]
+    private class ShotSoundEffect
+    {
+        [Tooltip("音の高さ(再生速度)。1でそのまま、小さいほど低く重く、大きいほど高く軽くなります。")]
+        [Range(0.3f, 2f)] public float pitch = 1f;
+        [Tooltip("ローパス(こもった音)。通す上限の周波数(Hz)。0で無効。")]
+        [Min(0f)] public float lowPassCutoff;
+        [Tooltip("ローパスの共鳴。大きいほど上限の周波数付近が強調され、癖のある音になります。")]
+        [Range(1f, 10f)] public float lowPassResonance = 1f;
+        [Tooltip("ディストーション(歪み)の強さ。0で無効。")]
+        [Range(0f, 1f)] public float distortionLevel;
+        [Tooltip("エコー(やまびこ)")]
+        public bool echo;
+        [Min(10f)] public float echoDelayMs = 120f;
+        [Range(0f, 1f)] public float echoDecay = 0.4f;
+        [Range(0f, 1f)] public float echoWetMix = 0.5f;
+        [Tooltip("リバーブ(残響)")]
+        public bool reverb;
+        public AudioReverbPreset reverbPreset = AudioReverbPreset.Hallway;
+
+        public bool HasAny => !Mathf.Approximately(pitch, 1f) || lowPassCutoff > 0f || distortionLevel > 0f || echo || reverb;
+    }
+
+    [Header("発射音のエフェクト(弾頭ごと)")]
+    [Tooltip("添字がexternalEffectMode（warheadId）に対応します(0:Heavy、1:Spread、2:Rapid、3:Homing)。エフェクトがない弾頭と通常弾は元の発射音のままです。")]
+    [SerializeField] private ShotSoundEffect[] shotSoundEffectsByWarheadId =
+    {
+        new ShotSoundEffect { pitch = 0.7f, lowPassCutoff = 450f, lowPassResonance = 2f },
+        new ShotSoundEffect { pitch = 1.1f, distortionLevel = 0.95f },
+        new ShotSoundEffect(),
+        new ShotSoundEffect { echo = true, reverb = true },
+    };
+
+    // エフェクトはAudioSource全体にかかるので、弾頭ごとに別のAudioSourceで鳴らす(前の音の残響まで切り替わらないように)
+    private readonly System.Collections.Generic.Dictionary<int, AudioSource> shotAudioSourcesByWarheadId =
+        new System.Collections.Generic.Dictionary<int, AudioSource>();
+
     [Header("発射間隔カウント")]
     [SerializeField, Min(0.0001f)] private float countDecreasePerSecond = 1f;
     [SerializeField, Min(0f)] private float addedCountPattern1 = 1f;
@@ -478,7 +515,52 @@ public class Shooter : MonoBehaviour
     {
         if (shotSound == null) return;
         SetupShotAudioSource();
-        shotAudioSource.PlayOneShot(shotSound, shotSoundVolume);
+        GetShotAudioSource(externalEffectMode).PlayOneShot(shotSound, shotSoundVolume);
+    }
+
+    private AudioSource GetShotAudioSource(int warheadId)
+    {
+        if (shotSoundEffectsByWarheadId == null || warheadId < 0 || warheadId >= shotSoundEffectsByWarheadId.Length)
+            return shotAudioSource;
+        ShotSoundEffect effect = shotSoundEffectsByWarheadId[warheadId];
+        if (effect == null || !effect.HasAny)
+            return shotAudioSource;
+        if (shotAudioSourcesByWarheadId.TryGetValue(warheadId, out AudioSource cached) && cached != null)
+            return cached;
+
+        GameObject child = new GameObject($"ShotSound_Warhead{warheadId}");
+        child.transform.SetParent(transform, false);
+        AudioSource source = child.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.loop = false;
+        source.spatialBlend = shotAudioSource.spatialBlend;
+        source.rolloffMode = shotAudioSource.rolloffMode;
+        source.minDistance = shotAudioSource.minDistance;
+        source.maxDistance = shotAudioSource.maxDistance;
+        source.outputAudioMixerGroup = shotAudioSource.outputAudioMixerGroup;
+        source.pitch = effect.pitch;
+
+        if (effect.lowPassCutoff > 0f)
+        {
+            AudioLowPassFilter lowPass = child.AddComponent<AudioLowPassFilter>();
+            lowPass.cutoffFrequency = effect.lowPassCutoff;
+            lowPass.lowpassResonanceQ = effect.lowPassResonance;
+        }
+        if (effect.distortionLevel > 0f)
+            child.AddComponent<AudioDistortionFilter>().distortionLevel = effect.distortionLevel;
+        if (effect.echo)
+        {
+            AudioEchoFilter echo = child.AddComponent<AudioEchoFilter>();
+            echo.delay = effect.echoDelayMs;
+            echo.decayRatio = effect.echoDecay;
+            echo.wetMix = effect.echoWetMix;
+            echo.dryMix = 1f;
+        }
+        if (effect.reverb)
+            child.AddComponent<AudioReverbFilter>().reverbPreset = effect.reverbPreset;
+
+        shotAudioSourcesByWarheadId[warheadId] = source;
+        return source;
     }
 
     // カメラの移動ルートにMovingFrameがなければ付ける(3人のShooterで同じものを使う)

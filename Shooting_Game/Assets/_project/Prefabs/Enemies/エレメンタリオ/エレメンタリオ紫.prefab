@@ -285,6 +285,8 @@ MonoBehaviour:
   effectId: 5
   maxHealth: 10
   scoreValue: 100
+  hitSound: {fileID: 8300000, guid: 2d4631a514c63f198af77915e08a9082, type: 3}
+  hitSoundVolume: 1
   destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0

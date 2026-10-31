@@ -22,6 +22,11 @@ public class Enemy : MonoBehaviour
     [Tooltip("見た目のモデルに掛ける倍率。0.5で、2×2×2のモデルが直径1の球と同じ大きさになります。")]
     [SerializeField, Min(0f)] private float visualModelScale = 0.5f;
 
+    [Header("被弾時の効果音")]
+    [Tooltip("弾が当たったときに鳴らす音。未設定なら鳴らしません(弾の着弾音は別に鳴ります)。距離に関係なく聞こえるよう2Dで鳴らします。")]
+    [SerializeField] private AudioClip hitSound;
+    [SerializeField, Range(0f, 1f)] private float hitSoundVolume = 1f;
+
     [Header("WAVE管理")]
     [Tooltip("WAVE1中に生成された敵をWAVE3開始時に削除します。")]
     [SerializeField] private bool destroyWave1EnemyAtWave3 = true;
@@ -148,10 +153,26 @@ public class Enemy : MonoBehaviour
         if (isDead || damage <= 0)
             return;
 
+        PlayHitSound();
         currentHealth = Mathf.Max(0, currentHealth - damage);
 
         if (currentHealth <= 0)
             Die(attackerBullet);
+    }
+
+    // 撃破されると自分はすぐ消えるので、鳴らし終わるまで残る別のオブジェクトで鳴らす
+    private void PlayHitSound()
+    {
+        if (hitSound == null)
+            return;
+
+        GameObject soundObject = new GameObject($"{name}_HitSound");
+        soundObject.transform.position = transform.position;
+        AudioSource source = soundObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0f;
+        source.PlayOneShot(hitSound, hitSoundVolume);
+        Destroy(soundObject, hitSound.length + 0.1f);
     }
 
     protected virtual void Die(Bullet attackerBullet)

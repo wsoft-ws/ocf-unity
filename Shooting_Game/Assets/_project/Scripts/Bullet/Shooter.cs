@@ -94,6 +94,10 @@ public class Shooter : MonoBehaviour
     [Tooltip("撃った弾を、飛んでいる間ずっとカメラの移動ルート(GameManagerのCamera Parent)の動きに合わせて動かします。" +
         "カーブ中はカメラが弾より速く動き、向きも変わるので、合わせないと弾がカメラの後ろに置いていかれて見えなくなります。")]
     [SerializeField] private bool followCameraMovement = true;
+    [Tooltip("エイム補正。弾の見た目はそのままで、当たり判定の半径をこの倍率にします(1で補正なし)。分裂した弾にも同じ倍率をかけます。")]
+    [SerializeField, Min(0f)] private float bulletHitRadiusMultiplier = 1.5f;
+    [Tooltip("撃ったカメラからこの距離より離れた弾は消します(0で無効)。ステージは周回しているので、遠くまで飛んだ弾が後のステージに戻ってこないようにします。")]
+    [SerializeField, Min(0f)] private float bulletMaxDistance = 600f;
 
     [Header("発射音")]
     [SerializeField] private AudioClip shotSound;
@@ -403,6 +407,8 @@ public class Shooter : MonoBehaviour
             bulletsParent);
         bullet.Initialize(gameManager, playerIndex, this);
         bullet.SetImpactEffectsParent(impactEffectsParent);
+        bullet.SetHitRadiusMultiplier(bulletHitRadiusMultiplier);
+        bullet.SetMaxDistance(bulletMaxDistance, firingCamera.transform);
         bullet.SetDamageMultiplier(GetDamageMultiplier());
         if (bullet is Bullet4 split) split.SetSplitVelocitySettings(bulletSpeed, Vector3.zero);
         float speed = externalEffectMode == 3
@@ -508,6 +514,8 @@ public class Shooter : MonoBehaviour
         addedCountPattern1 = Mathf.Max(0f, addedCountPattern1);
         currentShotCount = Mathf.Max(0f, currentShotCount);
         bulletSpeed = Mathf.Max(0f, bulletSpeed);
+        bulletHitRadiusMultiplier = Mathf.Max(0f, bulletHitRadiusMultiplier);
+        bulletMaxDistance = Mathf.Max(0f, bulletMaxDistance);
         shotSoundVolume = Mathf.Clamp01(shotSoundVolume);
         shotSoundMinimumDistance = Mathf.Max(0f, shotSoundMinimumDistance);
         shotSoundMaximumDistance = Mathf.Max(shotSoundMinimumDistance + 0.01f, shotSoundMaximumDistance);

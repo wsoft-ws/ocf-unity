@@ -29,6 +29,12 @@ public class Bullet : MonoBehaviour
 
     private Transform impactEffectsParent;
     private Transform impactSoundsParent;
+    private SphereCollider hitCollider;
+    private float baseHitRadius;
+    private float hitRadiusMultiplier = 1f;
+    private float maxDistance;
+    private Transform distanceOrigin;
+    private Vector3 spawnPosition;
     private GameManager gameManager;
     private Shooter ownerShooter;
     private int ownerPlayerIndex = -1;
@@ -43,11 +49,34 @@ public class Bullet : MonoBehaviour
     public int RemainingLifetimeFrames => remainingLifetimeFrames;
     public Transform ImpactEffectsParent => impactEffectsParent;
     public Transform ImpactSoundsParent => impactSoundsParent;
+    public float HitRadiusMultiplier => hitRadiusMultiplier;
+    public float MaxDistance => maxDistance;
+    public Transform DistanceOrigin => distanceOrigin;
 
     protected virtual void Awake()
     {
         remainingLifetimeFrames = Mathf.Max(0, lifetimeFrames);
+        hitCollider = GetComponent<SphereCollider>();
+        if (hitCollider != null)
+            baseHitRadius = hitCollider.radius;
         SetupTrail();
+    }
+
+    // 見た目はそのままで、当たり判定(球のCollider)の半径だけを倍率で変える。初心者でも当てやすくするためのエイム補正
+    public void SetHitRadiusMultiplier(float multiplier)
+    {
+        hitRadiusMultiplier = Mathf.Max(0f, multiplier);
+        if (hitCollider != null)
+            hitCollider.radius = baseHitRadius * hitRadiusMultiplier;
+    }
+
+    // originからこの距離より離れたら消す(0で無効)。ステージは周回するので、遠くまで飛んだ弾が後のステージに戻ってこないようにする。
+    // originがなければ生成した位置から測る
+    public void SetMaxDistance(float distance, Transform origin)
+    {
+        maxDistance = Mathf.Max(0f, distance);
+        distanceOrigin = origin;
+        spawnPosition = transform.position;
     }
 
     private void SetupTrail()
@@ -100,8 +129,17 @@ public class Bullet : MonoBehaviour
 
         remainingLifetimeFrames--;
 
-        if (remainingLifetimeFrames < 0)
+        if (remainingLifetimeFrames < 0 || IsBeyondMaxDistance())
             DestroyBullet();
+    }
+
+    private bool IsBeyondMaxDistance()
+    {
+        if (maxDistance <= 0f)
+            return false;
+
+        Vector3 origin = distanceOrigin != null ? distanceOrigin.position : spawnPosition;
+        return (transform.position - origin).sqrMagnitude > maxDistance * maxDistance;
     }
 
     public void Initialize(

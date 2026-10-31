@@ -87,6 +87,11 @@ public class Bullet4 : Bullet
                 ImpactEffectsParent);
             splitBullet.SetImpactSoundsParent(
                 ImpactSoundsParent);
+            splitBullet.SetHitRadiusMultiplier(
+                HitRadiusMultiplier);
+            splitBullet.SetMaxDistance(
+                MaxDistance,
+                DistanceOrigin);
         }
     }
 

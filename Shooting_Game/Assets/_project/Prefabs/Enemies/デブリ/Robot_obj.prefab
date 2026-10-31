@@ -151,6 +151,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   effectId: 0
+  hitKind: arm
   maxHealth: 10
   scoreValue: 100
   currentHealth: 0

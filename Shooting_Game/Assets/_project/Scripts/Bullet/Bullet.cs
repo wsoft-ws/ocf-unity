@@ -159,16 +159,17 @@ public class Bullet : MonoBehaviour
         "elementario_purple"
     };
 
-    public void ApplyDefeatedEnemyEffect(int enemyEffectId)
+    public void ApplyDefeatedEnemyEffect(int enemyEffectId, string hitKind)
     {
         if (ownerShooter == null)
             return;
 
         // shuttleへ撃破報告。sniperミッション(命中率)の集計にもここが必要。
+        // エレメンタリオ(1〜5)はEnemy.hitKindを無視してID由来の名前を優先する。
         ownerShooter.RecordShotHit(
             enemyEffectId >= 1 && enemyEffectId <= 5
                 ? ElementarioHitKinds[enemyEffectId - 1]
-                : "enemy");
+                : string.IsNullOrWhiteSpace(hitKind) ? "asteroid" : hitKind.Trim());
 
         if (enemyEffectId <= 0)
             return;

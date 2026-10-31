@@ -7,6 +7,10 @@ public class Enemy : MonoBehaviour
     [Tooltip("この敵を破壊したShooterへ設定する効果ID。0ならShooterのIDを変更しません。")]
     [SerializeField, Min(0)] protected int effectId;
 
+    [Tooltip("撃破時にshuttleへ報告する種類名。コレクション対象のデブリならmantleのdebrisKinds(apps/mantle/collection.go)と同じ名前、" +
+        "それ以外(撃ってほしくない小惑星など)は\"asteroid\"にします。effectIdが1以上(エレメンタリオ)の場合はこの値は使われません。")]
+    [SerializeField] protected string hitKind = "asteroid";
+
     [SerializeField, Min(1)] protected int maxHealth = 10;
     [SerializeField, Min(0)] protected int scoreValue = 100;
 
@@ -25,6 +29,7 @@ public class Enemy : MonoBehaviour
     [SerializeField] private bool spawnedDuringWave1;
 
     public int EffectId => effectId;
+    public string HitKind => hitKind;
     public int ScoreValue => scoreValue;
     public bool IsDead => isDead;
     public int CurrentHealth => currentHealth;
@@ -121,7 +126,7 @@ public class Enemy : MonoBehaviour
         if (attackerBullet != null)
         {
             attackerBullet.AddScoreToOwner(scoreValue);
-            attackerBullet.ApplyDefeatedEnemyEffect(effectId);
+            attackerBullet.ApplyDefeatedEnemyEffect(effectId, hitKind);
         }
 
         Debug.Log(
@@ -136,6 +141,9 @@ public class Enemy : MonoBehaviour
         effectId = Mathf.Max(0, effectId);
         maxHealth = Mathf.Max(1, maxHealth);
         scoreValue = Mathf.Max(0, scoreValue);
+
+        if (string.IsNullOrWhiteSpace(hitKind))
+            hitKind = "asteroid";
 
         if (!Application.isPlaying)
             currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);

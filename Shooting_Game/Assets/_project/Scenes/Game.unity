@@ -440,6 +440,7 @@ MonoBehaviour:
   resultBackgroundMusic: {fileID: 8300000, guid: 5dcae80a941464dce81f4ed6c384ed3b, type: 3}
   backgroundMusicSource: {fileID: 94863872}
   backgroundMusicVolume: 0.5
+  earthStationBackgroundMusicVolume: 0.25
   loopPreparationBackgroundMusic: 1
   loopGameBackgroundMusic: 0
   loopResultBackgroundMusic: 1

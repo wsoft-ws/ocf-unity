@@ -231,7 +231,7 @@ MonoBehaviour:
   spawnOffset: {x: 0, y: -1, z: 0}
   shotSound: {fileID: 8300000, guid: 0aed20b0406c24e278df4766bc3c6966, type: 3}
   shotAudioSource: {fileID: 7897927649206506198}
-  shotSoundVolume: 1
+  shotSoundVolume: 0.5
   shotSoundMinimumDistance: 1
   shotSoundMaximumDistance: 100
   countDecreasePerSecond: 1

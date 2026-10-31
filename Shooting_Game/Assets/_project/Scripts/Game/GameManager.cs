@@ -38,6 +38,8 @@ public class GameManager : MonoBehaviour
     [Header("カメラ")]
     [SerializeField] private Transform cameraParent, cameraA, cameraB, cameraC;
     [SerializeField] private float cameraLocalHeight;
+    [Header("上昇演出の背景画像")]
+    [SerializeField] private Sprite ascentFrontSprite, ascentSideSprite;
     [Header("3画面同時出力")]
     [SerializeField] private bool activateAdditionalDisplays = true;
     [SerializeField] private Transform audioListenerCamera;
@@ -54,6 +56,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private bool sessionEndSent;
 
     public GameState CurrentState => currentState;
+    public bool ShowAscentBackdrop => currentScreen == GameScreen.Preparation || currentState == GameState.BeforeStart || currentState == GameState.ReturningToResult || currentState == GameState.CameraDescending || currentScreen == GameScreen.Result;
+    public float AscentProgress => Mathf.InverseLerp(resultY, gameplayY, cameraParent.position.y);
     public bool CanShoot => IsWave(currentState) || IsTurning(currentState);
     public float TotalRemainingTime => totalRemainingTime;
     public Transform CameraParent => cameraParent;
@@ -67,10 +71,11 @@ public class GameManager : MonoBehaviour
     private float TotalDuration => wave1Duration + wave2Duration + wave3Duration + wave4Duration;
     private Vector3 routeOrigin; private float gameplayY; private Quaternion initialRotation; private Coroutine movementCoroutine;
 
-    private void Awake(){ if(cameraParent==null){Debug.LogError("Camera Parentを設定してください。",this);enabled=false;return;} if(shuttleSessionController==null)shuttleSessionController=FindFirstObjectByType<ShuttleSessionController>(); routeOrigin=cameraParent.position;gameplayY=routeOrigin.y;initialRotation=cameraParent.rotation;SetupBackgroundMusicSource();ApplyCameraLocalTransforms();ConfigureThreeDisplays();ConfigureAudioListeners();CreatePlayHuds(); }
+    private void Awake(){ if(cameraParent==null){Debug.LogError("Camera Parentを設定してください。",this);enabled=false;return;} if(shuttleSessionController==null)shuttleSessionController=FindFirstObjectByType<ShuttleSessionController>(); routeOrigin=cameraParent.position;gameplayY=routeOrigin.y;initialRotation=cameraParent.rotation;SetupBackgroundMusicSource();ApplyCameraLocalTransforms();ConfigureThreeDisplays();ConfigureAudioListeners();CreatePlayHuds();CreateAscentBackdrops(); }
     private void Start()=>ShowPreparation();
     private void Update(){CheckReset();if(currentScreen==GameScreen.Preparation)CheckStart();else if(currentScreen==GameScreen.Game)UpdateGame();}
     private void CreatePlayHuds(){Transform[] roots={cameraA,cameraB,cameraC};for(int i=0;i<3;i++){Camera c=roots[i]!=null?roots[i].GetComponentInChildren<Camera>(true):null;if(c==null)continue;GameObject h=new GameObject($"Main Play HUD {i+1}",typeof(RectTransform));h.transform.SetParent(transform,false);h.AddComponent<MainPlayHud>().Initialize(this,i,c.targetDisplay);}}
+    private void CreateAscentBackdrops(){Transform[] roots={cameraA,cameraB,cameraC};Sprite[] sprites={ascentSideSprite,ascentFrontSprite,ascentSideSprite};for(int i=0;i<3;i++){Camera c=roots[i]!=null?roots[i].GetComponentInChildren<Camera>(true):null;if(c==null||sprites[i]==null)continue;GameObject h=new GameObject($"Ascent Backdrop {i+1}",typeof(RectTransform));h.transform.SetParent(transform,false);h.AddComponent<AscentBackdrop>().Initialize(this,sprites[i],c.targetDisplay);}}
     [System.Serializable]
     private class DisplaySettings{public int leftDisplay=0;public int centerDisplay=1;public int rightDisplay=2;}
 
@@ -141,10 +146,11 @@ public class GameManager : MonoBehaviour
     private float GetWaveDuration(GameState s){switch(s){case GameState.Wave1:return wave1Duration;case GameState.Wave2:return wave2Duration;case GameState.Wave3:return wave3Duration;case GameState.Wave4:return wave4Duration;default:return 0;}}
     private float GetWaveMoveSpeed(GameState s){float d=GetWaveDuration(s);if(d<=0)return 0;float length=(s==GameState.Wave1||s==GameState.Wave3)?wave1And3Distance:wave2And4Distance;return length/d;}
     private void SetWaveProgress(GameState w,float p){p=Mathf.Clamp01(p);float r=turnRadius,a=wave1And3Distance,b=wave2And4Distance;switch(w){case GameState.Wave1:SetParentPose(Vector2.Lerp(Vector2.zero,new Vector2(0,a),p),0);break;case GameState.Wave2:SetParentPose(Vector2.Lerp(new Vector2(r,a+r),new Vector2(r+b,a+r),p),90);break;case GameState.Wave3:SetParentPose(Vector2.Lerp(new Vector2(2*r+b,a),new Vector2(2*r+b,0),p),180);break;case GameState.Wave4:SetParentPose(Vector2.Lerp(new Vector2(r+b,-r),new Vector2(r,-r),p),270);break;}}
-    private void FinishCurrentWave(){GameState f=currentState;SetWaveProgress(f,1);float r=turnRadius,a=wave1And3Distance,b=wave2And4Distance;switch(f){case GameState.Wave1:currentState=GameState.TurningToWave2;StartArc(new Vector2(r,a),180,90,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave2),()=>StartWave(GameState.Wave2));break;case GameState.Wave2:currentState=GameState.TurningToWave3;StartArc(new Vector2(r+b,a),90,0,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave3),()=>StartWave(GameState.Wave3));break;case GameState.Wave3:currentState=GameState.TurningToWave4;StartArc(new Vector2(r+b,0),0,-90,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave4),()=>StartWave(GameState.Wave4));break;case GameState.Wave4:currentState=GameState.ReturningToResult;totalRemainingTime=0;UpdateTimerText();StopMovement();movementCoroutine=StartCoroutine(ReturnArc(new Vector2(r,0),-90,-180));break;}}
+    private void FinishCurrentWave(){GameState f=currentState;SetWaveProgress(f,1);float r=turnRadius,a=wave1And3Distance,b=wave2And4Distance;switch(f){case GameState.Wave1:currentState=GameState.TurningToWave2;StartArc(new Vector2(r,a),180,90,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave2),()=>StartWave(GameState.Wave2));break;case GameState.Wave2:currentState=GameState.TurningToWave3;StartArc(new Vector2(r+b,a),90,0,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave3),()=>StartWave(GameState.Wave3));break;case GameState.Wave3:currentState=GameState.TurningToWave4;StartArc(new Vector2(r+b,0),0,-90,GetWaveMoveSpeed(f),GetWaveMoveSpeed(GameState.Wave4),()=>StartWave(GameState.Wave4));break;case GameState.Wave4:currentState=GameState.ReturningToResult;totalRemainingTime=0;UpdateTimerText();StartArc(new Vector2(r,0),-90,-180,GetWaveMoveSpeed(f),minimumTurnSpeed,Descend);break;}}
     private void StartArc(Vector2 c,float sa,float ea,float ss,float es,System.Action done){StopMovement();movementCoroutine=StartCoroutine(MoveArc(c,sa,ea,ss,es,done));}
     private IEnumerator MoveArc(Vector2 c,float sa,float ea,float ss,float es,System.Action done){float t=0,q=Mathf.PI*.5f,sign=ea<sa?-1:1;while(t<q){t=Mathf.Min(q,t+CalculateTurnSpeed(t,ss,es)/turnRadius*Time.deltaTime);SetArcPose(c,sa+sign*t*Mathf.Rad2Deg,gameplayY);yield return null;}SetArcPose(c,ea,gameplayY);movementCoroutine=null;done?.Invoke();}
-    private IEnumerator ReturnArc(Vector2 c,float sa,float ea){float sy=cameraParent.position.y;for(float t=0;t<returnDuration;){t+=Time.deltaTime;float p=Mathf.Clamp01(t/returnDuration),d=p-Mathf.Sin(2*Mathf.PI*p)/(2*Mathf.PI);SetArcPose(c,Mathf.Lerp(sa,ea,d),Mathf.Lerp(sy,resultY,d));yield return null;}SetArcPose(c,ea,resultY);movementCoroutine=null;CompleteReturnMovement();}
+    private void Descend(){movementCoroutine=StartCoroutine(DescendRoutine());}
+    private IEnumerator DescendRoutine(){Vector3 s=cameraParent.position,e=new Vector3(routeOrigin.x,resultY,routeOrigin.z);for(float t=0;t<returnDuration;){t+=Time.deltaTime;float p=Mathf.Clamp01(t/returnDuration),d=p-Mathf.Sin(2*Mathf.PI*p)/(2*Mathf.PI);cameraParent.position=Vector3.LerpUnclamped(s,e,d);yield return null;}cameraParent.position=e;movementCoroutine=null;CompleteReturnMovement();}
     private float CalculateTurnSpeed(float t,float s,float e){float q=Mathf.PI*.5f;t=Mathf.Clamp(t,0,q);return Mathf.Max(minimumTurnSpeed,((q-t)*s+t*e)/q+turnAccelerationAmount*Mathf.Sin(2*t))*routeSpeedMultiplier;}
     private void SetArcPose(Vector2 c,float angle,float y){float z=angle*Mathf.Deg2Rad;Vector2 p=c+new Vector2(Mathf.Cos(z),Mathf.Sin(z))*turnRadius;SetParentPoseWithY(p,180-angle,y);}
     private void SetParentPose(Vector2 p,float yaw)=>SetParentPoseWithY(p,yaw,gameplayY);

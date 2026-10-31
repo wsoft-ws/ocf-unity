@@ -434,7 +434,7 @@ MonoBehaviour:
   turnRadius: 1600
   turnAccelerationAmount: 500
   minimumTurnSpeed: 0.01
-  ascentDuration: 1.5
+  ascentDuration: 15
   preparationBackgroundMusic: {fileID: 0}
   gameBackgroundMusic: {fileID: 8300000, guid: ef89f6ead768b4568bcd1fcec670fb07, type: 3}
   resultBackgroundMusic: {fileID: 8300000, guid: bfbc7f63c57454eb2b98f1ca92dc5693, type: 3}
@@ -444,12 +444,14 @@ MonoBehaviour:
   loopGameBackgroundMusic: 1
   loopResultBackgroundMusic: 1
   resultY: -1000
-  returnDuration: 4
+  returnDuration: 15
   cameraParent: {fileID: 1864566416}
   cameraA: {fileID: 7573840998603897215}
   cameraB: {fileID: 2140590456}
   cameraC: {fileID: 1820157188}
   cameraLocalHeight: 0
+  ascentFrontSprite: {fileID: 21300000, guid: 28249029cd26420b8dc0171373ff0e09, type: 3}
+  ascentSideSprite: {fileID: 21300000, guid: 121f5137ecfa4a7e81c918f9b635eea9, type: 3}
   activateAdditionalDisplays: 1
   audioListenerCamera: {fileID: 0}
   remainingTimeTexts:

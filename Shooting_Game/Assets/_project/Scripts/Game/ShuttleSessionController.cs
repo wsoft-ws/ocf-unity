@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -81,6 +82,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     [Tooltip("session_prepareの設定完了後、ゲームを開始します。")]
     [SerializeField] private bool startGameAfterPrepare = true;
+
+    [Header("session_ready(success)返信前のプレショー音")]
+    [SerializeField] private AudioClip sessionReadyPreshowSound;
+    [SerializeField] private AudioSource sessionReadyPreshowSource;
 
     [Header("受信イベント")]
     [Tooltip("playerIndex, podId, warheadId")]
@@ -511,10 +516,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
             connectedPodCount = podsById.Count;
             bool success = connectedPodCount > 0 && connectedPodCount <= 3;
 
-            SendSessionReady(currentSessionId, success);
-
-            if (success && startGameAfterPrepare)
-                StartPreparedGame();
+            if (success)
+                StartCoroutine(PlayPreshowThenSendSessionReady(currentSessionId));
+            else
+                SendSessionReady(currentSessionId, false);
         });
     }
 
@@ -637,6 +642,27 @@ public sealed class ShuttleSessionController : MonoBehaviour
                     this);
             }
         });
+    }
+
+    private IEnumerator PlayPreshowThenSendSessionReady(int sid)
+    {
+        if (sessionReadyPreshowSound != null)
+        {
+            if (sessionReadyPreshowSource == null)
+                sessionReadyPreshowSource = gameObject.AddComponent<AudioSource>();
+
+            sessionReadyPreshowSource.playOnAwake = false;
+            sessionReadyPreshowSource.spatialBlend = 0;
+            sessionReadyPreshowSource.clip = sessionReadyPreshowSound;
+            sessionReadyPreshowSource.Play();
+
+            yield return new WaitWhile(() => sessionReadyPreshowSource.isPlaying);
+        }
+
+        SendSessionReady(sid, true);
+
+        if (startGameAfterPrepare)
+            StartPreparedGame();
     }
 
     private void StartPreparedGame()

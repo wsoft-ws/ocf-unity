@@ -284,3 +284,6 @@ MonoBehaviour:
   effectId: 4
   maxHealth: 10
   scoreValue: 100
+  visualModelPrefab: {fileID: 919132149155446097, guid: 055159b51e36e35439b659d021bd6060, type: 3}
+  visualModelMaterial: {fileID: 2100000, guid: a6920e9d4ab6e3c44ac1fcb9a0dc4294, type: 2}
+  visualModelScale: 0.5

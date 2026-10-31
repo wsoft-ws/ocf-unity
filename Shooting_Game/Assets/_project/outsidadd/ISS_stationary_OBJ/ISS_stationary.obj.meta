@@ -97,6 +97,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: solar_panel
+    second: {fileID: 2100000, guid: 07c292b35dc7ce08a36da4a6198a3266, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: plastic
     second: {fileID: 2100000, guid: 3cedbfab147261d4dac3e78c40017713, type: 2}
   - first:

@@ -623,7 +623,7 @@ RectTransform:
   m_GameObject: {fileID: 99629282}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -1.97453}
-  m_LocalScale: {x: 0.08235429, y: 0.08235429, z: 0.08235429}
+  m_LocalScale: {x: 7.0632057, y: 7.0632057, z: 7.0632057}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1389065039}
@@ -1398,8 +1398,6 @@ MonoBehaviour:
     weight: 5
   turningEnemyMinimumSpeed: 1
   turningEnemyMaximumSpeed: 5
-  debrisPerTurn: 400
-  turnDebrisSpread: 60
 --- !u!4 &862900322
 Transform:
   m_ObjectHideFlags: 0
@@ -1635,7 +1633,7 @@ RectTransform:
   m_GameObject: {fileID: 1314707940}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -1.97453}
-  m_LocalScale: {x: 0.08235429, y: 0.08235429, z: 0.08235429}
+  m_LocalScale: {x: 7.0632057, y: 7.0632057, z: 7.0632057}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1389065039}
@@ -1893,8 +1891,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 99629283}
   - {fileID: 1558029061}
+  - {fileID: 99629283}
   - {fileID: 1314707941}
   m_Father: {fileID: 2111930578}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2194,7 +2192,7 @@ RectTransform:
   m_GameObject: {fileID: 1558029060}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -1.97453}
-  m_LocalScale: {x: 0.08235429, y: 0.08235429, z: 0.08235429}
+  m_LocalScale: {x: 7.0632057, y: 7.0632057, z: 7.0632057}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1389065039}
@@ -2578,6 +2576,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1864566416}
+  - component: {fileID: 1864566417}
   m_Layer: 0
   m_Name: Bloom
   m_TagString: Untagged
@@ -2603,63 +2602,23 @@ Transform:
   - {fileID: 1820157188}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1870008502
-PrefabInstance:
+--- !u!114 &1864566417
+MonoBehaviour:
   m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 5.87989
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 5.87989
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: d1b8746e04c244842845a1433595301c, type: 3}
-      propertyPath: m_Name
-      value: Solar+Panel
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: d1b8746e04c244842845a1433595301c, type: 3}
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1864566415}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 8c5214ee19a84855bf7aa999d36b4f54, type: 2}
 --- !u!1 &1917002301
 GameObject:
   m_ObjectHideFlags: 0
@@ -3081,4 +3040,3 @@ SceneRoots:
   - {fileID: 532593896}
   - {fileID: 1157050097}
   - {fileID: 2111930578}
-  - {fileID: 1870008502}

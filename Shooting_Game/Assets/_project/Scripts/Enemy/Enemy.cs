@@ -14,6 +14,14 @@ public class Enemy : MonoBehaviour
     [SerializeField, Min(1)] protected int maxHealth = 10;
     [SerializeField, Min(0)] protected int scoreValue = 100;
 
+    [Header("見た目")]
+    [Tooltip("設定すると、このモデルを子として生成し、自分のRendererを非表示にします。当たり判定は自分のColliderのままです。")]
+    [SerializeField] private GameObject visualModelPrefab;
+    [Tooltip("設定すると、見た目のモデルのマテリアルをすべてこれに置き換えます。モデルのインポート設定のマテリアルに頼らず、発光などを確実に反映させるために使います。")]
+    [SerializeField] private Material visualModelMaterial;
+    [Tooltip("見た目のモデルに掛ける倍率。0.5で、2×2×2のモデルが直径1の球と同じ大きさになります。")]
+    [SerializeField, Min(0f)] private float visualModelScale = 0.5f;
+
     [Header("WAVE管理")]
     [Tooltip("WAVE1中に生成された敵をWAVE3開始時に削除します。")]
     [SerializeField] private bool destroyWave1EnemyAtWave3 = true;
@@ -47,6 +55,37 @@ public class Enemy : MonoBehaviour
         spawnedDuringWave1 =
             enemyGameManager != null &&
             enemyGameManager.CurrentState == GameManager.GameState.Wave1;
+
+        ApplyVisualModel();
+    }
+
+    private void ApplyVisualModel()
+    {
+        if (visualModelPrefab == null)
+            return;
+
+        foreach (Renderer ownRenderer in GetComponents<Renderer>())
+            ownRenderer.enabled = false;
+
+        GameObject model = Instantiate(visualModelPrefab, transform);
+        model.transform.localPosition = Vector3.zero;
+        model.transform.localRotation = Quaternion.identity;
+        model.transform.localScale = Vector3.one * visualModelScale;
+
+        if (visualModelMaterial != null)
+        {
+            foreach (Renderer modelRenderer in model.GetComponentsInChildren<Renderer>())
+            {
+                Material[] materials = modelRenderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                    materials[i] = visualModelMaterial;
+                modelRenderer.sharedMaterials = materials;
+            }
+        }
+
+        // モデル側にColliderがあると、弾との当たり判定が変わってしまう
+        foreach (Collider modelCollider in model.GetComponentsInChildren<Collider>())
+            Destroy(modelCollider);
     }
 
     protected virtual void Update()
@@ -141,6 +180,7 @@ public class Enemy : MonoBehaviour
         effectId = Mathf.Max(0, effectId);
         maxHealth = Mathf.Max(1, maxHealth);
         scoreValue = Mathf.Max(0, scoreValue);
+        visualModelScale = Mathf.Max(0f, visualModelScale);
 
         if (string.IsNullOrWhiteSpace(hitKind))
             hitKind = "asteroid";

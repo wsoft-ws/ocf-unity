@@ -73,6 +73,8 @@ public class Shooter : MonoBehaviour
     private Vector3 originalPointerScale = Vector3.one;
     private bool hasOriginalPointerScale;
 
+    private MovingFrame cameraFrame;
+
     [Header("Inspector Aimデバッグ")]
     [Tooltip("外部入力なしでInspectorの値をポインタへ反映します。")]
     [SerializeField] private bool useInspectorAimDebug;
@@ -89,6 +91,9 @@ public class Shooter : MonoBehaviour
     [Header("通常弾")]
     [SerializeField, Min(0f)] private float bulletSpeed = 30f;
     [SerializeField] private Vector3 spawnOffset = Vector3.down;
+    [Tooltip("撃った弾を、飛んでいる間ずっとカメラの移動ルート(GameManagerのCamera Parent)の動きに合わせて動かします。" +
+        "カーブ中はカメラが弾より速く動き、向きも変わるので、合わせないと弾がカメラの後ろに置いていかれて見えなくなります。")]
+    [SerializeField] private bool followCameraMovement = true;
 
     [Header("発射音")]
     [SerializeField] private AudioClip shotSound;
@@ -117,6 +122,8 @@ public class Shooter : MonoBehaviour
         if (shuttleSessionController == null) shuttleSessionController = FindFirstObjectByType<ShuttleSessionController>();
         if (shooterCamera == null) shooterCamera = GetComponentInChildren<Camera>();
         if (bulletsParent == null) bulletsParent = transform;
+        // 撃つ前から動きを測っておく(最初の1発で速度0にならないように)
+        if (followCameraMovement) GetCameraFrame();
         ResolveAimPointerImage();
         UpdateAimPointerSprite();
         UpdateAimPointerSize();
@@ -401,7 +408,9 @@ public class Shooter : MonoBehaviour
         float speed = externalEffectMode == 3
             ? bulletSpeed / Mathf.Max(0.0001f, homingBulletSpeedDivisor)
             : bulletSpeed;
-        SetBulletVelocity(bullet.GetComponent<Rigidbody>(), direction, speed);
+        SetBulletVelocity(bullet.GetComponent<Rigidbody>(), direction * speed);
+        if (followCameraMovement && GetCameraFrame() is MovingFrame frame)
+            bullet.gameObject.AddComponent<FollowMovingFrame>().Initialize(frame);
         PlayShotSound();
         AddShotCount();
     }
@@ -466,10 +475,20 @@ public class Shooter : MonoBehaviour
         shotAudioSource.PlayOneShot(shotSound, shotSoundVolume);
     }
 
-    private static void SetBulletVelocity(Rigidbody body, Vector3 direction, float speed)
+    // カメラの移動ルートにMovingFrameがなければ付ける(3人のShooterで同じものを使う)
+    private MovingFrame GetCameraFrame()
+    {
+        if (cameraFrame != null) return cameraFrame;
+        Transform root = gameManager != null ? gameManager.CameraParent : null;
+        if (root == null) return null;
+        cameraFrame = root.GetComponent<MovingFrame>();
+        if (cameraFrame == null) cameraFrame = root.gameObject.AddComponent<MovingFrame>();
+        return cameraFrame;
+    }
+
+    private static void SetBulletVelocity(Rigidbody body, Vector3 velocity)
     {
         if (body == null) return;
-        Vector3 velocity = direction * speed;
         Bullet bullet = body.GetComponent<Bullet>();
         if (bullet != null) bullet.SetTravelVelocity(velocity);
         else body.linearVelocity = velocity;

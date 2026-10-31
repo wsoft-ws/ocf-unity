@@ -6,6 +6,7 @@ Shader "ShootingGame/Starfield Skybox"
         _Exposure ("Exposure", Range(0, 4)) = 1
         _Rotation ("Rotation", Range(0, 360)) = 0
         _Tiling ("Image Repeats Per Face", Range(1, 8)) = 2
+        _BlendSharpness ("Face Blend Sharpness", Range(1, 32)) = 6
     }
     SubShader
     {
@@ -23,6 +24,7 @@ Shader "ShootingGame/Starfield Skybox"
             float _Exposure;
             float _Rotation;
             float _Tiling;
+            float _BlendSharpness;
 
             struct Varyings
             {
@@ -41,6 +43,18 @@ Shader "ShootingGame/Starfield Skybox"
                 return output;
             }
 
+            // The photo is not tileable, so plain repeats show a line where its left and right edges meet.
+            // Mirroring every other repeat keeps neighbouring tiles continuous at the joins.
+            half3 SampleMirrored(float2 faceUv)
+            {
+                // Equal image-pixel scale on both axes preserves the source aspect ratio.
+                float aspect = _MainTex_TexelSize.z / _MainTex_TexelSize.w;
+                float2 uv = (faceUv * 0.5 + 0.5) * float2(_Tiling / aspect, _Tiling);
+                float2 mirrored = 1.0 - abs(frac(uv * 0.5) * 2.0 - 1.0);
+                // Use the derivatives of the unfolded coordinates so mip selection stays smooth across folds.
+                return tex2Dgrad(_MainTex, mirrored, ddx(uv), ddy(uv)).rgb;
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -52,20 +66,24 @@ Shader "ShootingGame/Starfield Skybox"
                     cosine * direction.x - sine * direction.z,
                     sine * direction.x + cosine * direction.z);
 
-                // Project onto cube faces to avoid stretching at spherical poles.
+                // Project onto the three axis planes (cube faces) to avoid stretching at spherical poles.
+                // Instead of switching faces abruptly, blend the projections by how directly the view faces
+                // each axis, so cube edges fade into each other instead of showing a hard line.
                 float3 axis = abs(direction);
-                float2 uv;
-                if (axis.z >= axis.x && axis.z >= axis.y)
-                    uv = float2(direction.x * sign(direction.z), direction.y) / axis.z;
-                else if (axis.x >= axis.y)
-                    uv = float2(-direction.z * sign(direction.x), direction.y) / axis.x;
-                else
-                    uv = float2(direction.x, -direction.z * sign(direction.y)) / axis.y;
+                float3 weights = pow(axis, _BlendSharpness);
+                weights /= weights.x + weights.y + weights.z;
 
-                // Equal image-pixel scale on both axes preserves the source aspect ratio.
-                float aspect = _MainTex_TexelSize.z / _MainTex_TexelSize.w;
-                uv = (uv * 0.5 + 0.5) * float2(_Tiling / aspect, _Tiling);
-                return half4(tex2D(_MainTex, uv).rgb * _Exposure, 1);
+                // Limit the projection where a plane is seen edge-on; its weight is negligible there anyway.
+                float3 safeAxis = max(axis, 0.25);
+                float2 uvX = float2(-direction.z * sign(direction.x), direction.y) / safeAxis.x;
+                float2 uvY = float2(direction.x, -direction.z * sign(direction.y)) / safeAxis.y;
+                float2 uvZ = float2(direction.x * sign(direction.z), direction.y) / safeAxis.z;
+
+                half3 color =
+                    SampleMirrored(uvX) * weights.x +
+                    SampleMirrored(uvY) * weights.y +
+                    SampleMirrored(uvZ) * weights.z;
+                return half4(color * _Exposure, 1);
             }
             ENDHLSL
         }

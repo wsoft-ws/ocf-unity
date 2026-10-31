@@ -74,8 +74,23 @@ public class GameManager : MonoBehaviour
     [System.Serializable]
     private class DisplaySettings{public int leftDisplay=0;public int centerDisplay=1;public int rightDisplay=2;}
 
-    private void ConfigureThreeDisplays(){DisplaySettings s=LoadDisplaySettings();SetCameraOutput(cameraA,s.leftDisplay);SetCameraOutput(cameraB,s.centerDisplay);SetCameraOutput(cameraC,s.rightDisplay);if(!activateAdditionalDisplays)return;ActivateDisplay(s.leftDisplay);ActivateDisplay(s.centerDisplay);ActivateDisplay(s.rightDisplay);}
+    private void ConfigureThreeDisplays(){DisplaySettings s=LoadDisplaySettings();SetCameraOutput(cameraA,s.leftDisplay);SetCameraOutput(cameraB,s.centerDisplay);SetCameraOutput(cameraC,s.rightDisplay);EnsureIdleCameraOnUnusedMainDisplay(s);if(!activateAdditionalDisplays)return;ActivateDisplay(s.leftDisplay);ActivateDisplay(s.centerDisplay);ActivateDisplay(s.rightDisplay);}
     private static void ActivateDisplay(int index){if(index<=0||index>=Display.displays.Length)return;Display.displays[index].Activate();}
+    private void EnsureIdleCameraOnUnusedMainDisplay(DisplaySettings s)
+    {
+        // ディスプレイ0(メインウィンドウ)がleft/center/rightのどれにも使われない場合、
+        // カメラが無いまま放置されると描画内容が不定になり画面がちらつくため、黒で固定クリアするだけの
+        // 待機用カメラを割り当てる。
+        if(s.leftDisplay==0||s.centerDisplay==0||s.rightDisplay==0)return;
+        GameObject go=new GameObject("Display0 Idle Camera");
+        go.transform.SetParent(transform,false);
+        Camera c=go.AddComponent<Camera>();
+        c.targetDisplay=0;
+        c.clearFlags=CameraClearFlags.SolidColor;
+        c.backgroundColor=Color.black;
+        c.cullingMask=0;
+        c.depth=-100;
+    }
     private static DisplaySettings LoadDisplaySettings()
     {
         try

@@ -119,6 +119,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
     private readonly ConcurrentQueue<Action> mainThreadActions =
         new ConcurrentQueue<Action>();
 
+    // Keep one pending position per pod instead of replaying every received position.
+    private readonly Dictionary<int, AimMessage> pendingAims =
+        new Dictionary<int, AimMessage>();
+
     private readonly Dictionary<int, PodRuntimeState> podsById =
         new Dictionary<int, PodRuntimeState>();
 
@@ -364,7 +368,9 @@ public sealed class ShuttleSessionController : MonoBehaviour
         {
             try
             {
-                UdpReceiveResult result = await udpClient.ReceiveAsync();
+                // Drain incoming input independently of the render frame rate.
+                // Unity object updates are dispatched through mainThreadActions below.
+                UdpReceiveResult result = await udpClient.ReceiveAsync().ConfigureAwait(false);
                 string json = Encoding.UTF8.GetString(result.Buffer).Trim();
 
                 if (!string.IsNullOrWhiteSpace(json))
@@ -517,15 +523,38 @@ public sealed class ShuttleSessionController : MonoBehaviour
         if (!IsMessageForCurrentSession(message?.sid ?? -1))
             return;
 
+        int podId = message.podId;
+        lock (pendingAims)
+        {
+            if (pendingAims.TryGetValue(podId, out AimMessage previous))
+            {
+                if (previous.sid != message.sid || message.seq > previous.seq)
+                    pendingAims[podId] = message;
+                return;
+            }
+
+            pendingAims[podId] = message;
+        }
+
         EnqueueMainThread(() =>
         {
+            lock (pendingAims)
+            {
+                if (!pendingAims.TryGetValue(podId, out message))
+                    return;
+                pendingAims.Remove(podId);
+            }
+
+            if (!IsMessageForCurrentSession(message.sid))
+                return;
+
             if (!TryGetPod(message.podId, out PodRuntimeState pod))
                 return;
 
-            if (message.seq <= pod.LastAimSequence)
+            if (message.seq <= pod.LastPointerSequence)
                 return;
 
-            pod.LastAimSequence = message.seq;
+            pod.LastPointerSequence = message.seq;
 
             AimEventData eventData = new AimEventData
             {
@@ -563,6 +592,9 @@ public sealed class ShuttleSessionController : MonoBehaviour
             pod.LastShotSequence = message.seq;
             pod.ShotsFired++;
             pod.WarheadId = Mathf.Max(0, message.warheadId);
+            bool updatePointer = message.seq > pod.LastPointerSequence;
+            if (updatePointer)
+                pod.LastPointerSequence = message.seq;
 
             ShotEventData eventData = new ShotEventData
             {
@@ -577,7 +609,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
             Shooter shooter = FindShooterByPodId(pod.PodId);
             if (shooter != null)
-                shooter.ReceiveShuttleShot(eventData);
+                shooter.ReceiveShuttleShot(eventData, updatePointer);
 
             onShotReceived.Invoke(eventData);
         });
@@ -813,6 +845,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     private void ResetSessionState()
     {
+        lock (pendingAims)
+            pendingAims.Clear();
         podsById.Clear();
         connectedPodCount = 0;
         currentSessionId = -1;
@@ -946,7 +980,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
         public int PodId;
         public int PlayerIndex;
         public int WarheadId;
-        public long LastAimSequence = -1;
+        public long LastPointerSequence = -1;
         public long LastShotSequence = -1;
         public int ShotsFired;
         public int ShotsHit;

@@ -2431,7 +2431,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3890391329473446688, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: far clip plane
-      value: 5000
+      value: 1000
       objectReference: {fileID: 0}
     - target: {fileID: 5368248467748390832, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2790,7 +2790,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3890391329473446688, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: far clip plane
-      value: 5000
+      value: 1000
       objectReference: {fileID: 0}
     - target: {fileID: 5368248467748390832, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2936,7 +2936,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3890391329473446688, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: far clip plane
-      value: 5000
+      value: 1000
       objectReference: {fileID: 0}
     - target: {fileID: 5368248467748390832, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: m_LocalPosition.x

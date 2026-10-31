@@ -218,19 +218,25 @@ public class Shooter : MonoBehaviour
         UpdateAimPointer(shuttleScreen, shuttleAimX, shuttleAimY);
     }
 
-    public void ReceiveShuttleShot(ShuttleSessionController.ShotEventData data)
+    public void ReceiveShuttleShot(ShuttleSessionController.ShotEventData data, bool updatePointer = true)
     {
         if (data == null || data.podId != podId || !data.valid || !CanShootNow()) return;
         externalEffectMode = data.warheadId;
         UpdateAimPointerSprite();
-        shuttleAimValid = true;
-        shuttleAimX = Mathf.Clamp01(data.x);
-        shuttleAimY = Mathf.Clamp01(data.y);
-        shuttleScreen = NormalizeScreenName(data.screen);
-        UpdateAimPointer(shuttleScreen, shuttleAimX, shuttleAimY);
+        float shotX = Mathf.Clamp01(data.x);
+        float shotY = Mathf.Clamp01(data.y);
+        string shotScreen = NormalizeScreenName(data.screen);
+        if (updatePointer)
+        {
+            shuttleAimValid = true;
+            shuttleAimX = shotX;
+            shuttleAimY = shotY;
+            shuttleScreen = shotScreen;
+            UpdateAimPointer(shotScreen, shotX, shotY);
+        }
 
-        Camera firingCamera = GetCameraForScreen(shuttleScreen);
-        ShootAtNormalizedPosition(firingCamera, shuttleAimX, shuttleAimY);
+        Camera firingCamera = GetCameraForScreen(shotScreen);
+        ShootAtNormalizedPosition(firingCamera, shotX, shotY);
     }
 
     private void ResolveAimPointerImage()

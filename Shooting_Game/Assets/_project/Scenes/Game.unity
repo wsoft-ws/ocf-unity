@@ -424,7 +424,7 @@ MonoBehaviour:
   resultScreen: {fileID: 0}
   shuttleSessionController: {fileID: 1400844874}
   allowKeyboardStart: 1
-  routeSpeedMultiplier: 1.2
+  routeSpeedMultiplier: 0.833453
   wave1Duration: 18
   wave2Duration: 22
   wave3Duration: 22
@@ -436,13 +436,24 @@ MonoBehaviour:
   minimumTurnSpeed: 0.01
   ascentDuration: 15
   preparationBackgroundMusic: {fileID: 0}
-  gameBackgroundMusic: {fileID: 8300000, guid: ef89f6ead768b4568bcd1fcec670fb07, type: 3}
-  resultBackgroundMusic: {fileID: 8300000, guid: bfbc7f63c57454eb2b98f1ca92dc5693, type: 3}
+  gameBackgroundMusic: {fileID: 8300000, guid: a0cdfe7939764f77abb56b5ec61f1818, type: 3}
+  resultBackgroundMusic: {fileID: 8300000, guid: 5dcae80a941464dce81f4ed6c384ed3b, type: 3}
   backgroundMusicSource: {fileID: 94863872}
   backgroundMusicVolume: 0.5
   loopPreparationBackgroundMusic: 1
-  loopGameBackgroundMusic: 1
+  loopGameBackgroundMusic: 0
   loopResultBackgroundMusic: 1
+  earthStationLoopSound: {fileID: 8300000, guid: 5dcae80a941464dce81f4ed6c384ed3b, type: 3}
+  earthStationLoopSource: {fileID: 0}
+  earthStationLoopVolume: 0.5
+  earthStationLoopStopProgress: 0.3
+  ascentMilestoneSound: {fileID: 8300000, guid: 10626be0ed3c344a881d58315ce61b35, type: 3}
+  ascentMilestoneSource: {fileID: 0}
+  ascentMilestoneProgress: 0.2
+  decelerationTurnSound: {fileID: 8300000, guid: b3d190c2acf4409bb0d66c193c3bcdde, type: 3}
+  decelerationTurnSource: {fileID: 0}
+  sessionEndSound: {fileID: 8300000, guid: 8aa9a4ffd5df433d812f21fa4cbb8bd2, type: 3}
+  sessionEndSource: {fileID: 0}
   resultY: -1000
   returnDuration: 15
   cameraParent: {fileID: 1864566416}
@@ -1964,6 +1975,8 @@ MonoBehaviour:
   unityUdpReceivePort: 5002
   startConnectionOnEnable: 1
   startGameAfterPrepare: 1
+  sessionReadyPreshowSound: {fileID: 8300000, guid: 1cb745e317fe4b129f00821ee0adfba1, type: 3}
+  sessionReadyPreshowSource: {fileID: 0}
   onWarheadPrepared:
     m_PersistentCalls:
       m_Calls: []

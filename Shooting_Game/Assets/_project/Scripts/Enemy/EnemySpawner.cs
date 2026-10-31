@@ -76,6 +76,12 @@ public class EnemySpawner : MonoBehaviour
 
     private void Start() => SpawnAllEnemies();
 
+    public void RespawnAllEnemies()
+    {
+        hasSpawned = false;
+        SpawnAllEnemies();
+    }
+
     public void SpawnAllEnemies()
     {
         if (hasSpawned || gameManager == null) return;

@@ -113,7 +113,28 @@ public class GameManager : MonoBehaviour
     private void ConfigureAudioListeners(){if(audioListenerCamera==null)audioListenerCamera=cameraB;SetListeners(cameraA,cameraA==audioListenerCamera);SetListeners(cameraB,cameraB==audioListenerCamera);SetListeners(cameraC,cameraC==audioListenerCamera);}
     private static void SetListeners(Transform root,bool value){if(root==null)return;foreach(AudioListener a in root.GetComponentsInChildren<AudioListener>(true))a.enabled=value;}
     private void CheckStart(){if(allowKeyboardStart&&Keyboard.current!=null&&Keyboard.current.spaceKey.wasPressedThisFrame)StartPreparedSession();}
-    public bool StartPreparedSession(){if(currentScreen!=GameScreen.Preparation||currentState!=GameState.None)return false;sessionEndSent=false;EnsureScoreArray();System.Array.Clear(scores,0,scores.Length);currentState=GameState.BeforeStart;totalRemainingTime=TotalDuration;waveRemainingTime=0;ChangeScreen(GameScreen.Game);UpdateTimerText();UpdateScoreText();StopMovement();movementCoroutine=StartCoroutine(Ascend());return true;}
+    public bool StartPreparedSession()
+    {
+        if (currentScreen == GameScreen.Result && currentState == GameState.Result)
+        {
+            ResetGame();
+            foreach (EnemySpawner spawner in FindObjectsByType<EnemySpawner>(FindObjectsSortMode.None))
+                spawner.RespawnAllEnemies();
+        }
+        if (currentScreen != GameScreen.Preparation || currentState != GameState.None) return false;
+        sessionEndSent = false;
+        EnsureScoreArray();
+        System.Array.Clear(scores, 0, scores.Length);
+        currentState = GameState.BeforeStart;
+        totalRemainingTime = TotalDuration;
+        waveRemainingTime = 0;
+        ChangeScreen(GameScreen.Game);
+        UpdateTimerText();
+        UpdateScoreText();
+        StopMovement();
+        movementCoroutine = StartCoroutine(Ascend());
+        return true;
+    }
     private IEnumerator Ascend(){Vector3 s=cameraParent.position,e=new Vector3(routeOrigin.x,gameplayY,routeOrigin.z);for(float t=0;t<ascentDuration;){t+=Time.deltaTime;float p=Mathf.Clamp01(t/ascentDuration),d=p-Mathf.Sin(2*Mathf.PI*p)/(2*Mathf.PI);cameraParent.position=Vector3.LerpUnclamped(s,e,d);yield return null;}cameraParent.position=e;movementCoroutine=null;CompleteStartPerformance();}
     private void UpdateGame(){if(!IsWave(currentState))return;float dt=Time.deltaTime*routeSpeedMultiplier;totalRemainingTime=Mathf.Max(0,totalRemainingTime-dt);waveRemainingTime=Mathf.Max(0,waveRemainingTime-dt);float d=GetWaveDuration(currentState);SetWaveProgress(currentState,d<=0?1:1-waveRemainingTime/d);UpdateTimerText();if(waveRemainingTime<=0)FinishCurrentWave();}
     private void StartWave(GameState s){currentState=s;waveRemainingTime=GetWaveDuration(s);SetWaveProgress(s,0);}

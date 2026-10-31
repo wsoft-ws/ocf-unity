@@ -1410,6 +1410,25 @@ MonoBehaviour:
     weight: 5
   turningEnemyMinimumSpeed: 1
   turningEnemyMaximumSpeed: 5
+  bonusStageEnemySpawnCount: 80
+  bonusStageSpawnRadius: 200
+  bonusStageEnemyPrefabs:
+  - prefab: {fileID: 6145954211791405223, guid: 804cb251d3ae586498e5707572f0c085, type: 3}
+    weight: 30
+  - prefab: {fileID: 512925168423088459, guid: 7804bd4a195584d41af36853f56db1c0, type: 3}
+    weight: 15
+  - prefab: {fileID: 572423350234625000, guid: 5b853c48487eade4db10d7a65e207047, type: 3}
+    weight: 15
+  - prefab: {fileID: 8966934375553786914, guid: f9b21a0d5f1bd694b91fb37fac3b25ef, type: 3}
+    weight: 15
+  - prefab: {fileID: 5393767511055724599, guid: c68769fe40362434eab590d1ca52e5fb, type: 3}
+    weight: 10
+  - prefab: {fileID: -4269641513922032945, guid: 555cfd9578f1848409ac858f95ebf6ff, type: 3}
+    weight: 10
+  - prefab: {fileID: 4956436123732342496, guid: 8cd87838dd441c44184cdeeddb13c11d, type: 3}
+    weight: 5
+  bonusStageThinningDistance: 300
+  bonusStageThinningRatio: 0.7
 --- !u!4 &862900322
 Transform:
   m_ObjectHideFlags: 0

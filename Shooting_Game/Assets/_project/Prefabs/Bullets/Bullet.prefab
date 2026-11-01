@@ -153,9 +153,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd0c359facb894657ac97a153d56b917, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Bullet
-  damage: 50
+  damage: 1000
   impactEffectPrefab: {fileID: 4481293852238600053, guid: 18c0b9e720df941c399846fee0976bb8, type: 3}
   impactSoundPrefab: {fileID: 8879765001267538747, guid: 15c0ba9317d674c7faa7adb78b0aaa53, type: 3}
   trailMaterial: {fileID: 2100000, guid: beafb48d16b6bc2897af1112001c9c3b, type: 2}
+  trailTime: 0.25
+  trailWidth: 0.8
   lifetimeFrames: 1000
   remainingLifetimeFrames: 0

@@ -434,6 +434,7 @@ MonoBehaviour:
   turnRadius: 1600
   turnAccelerationAmount: 500
   minimumTurnSpeed: 0.01
+  returnArcEndSpeed: 5
   ascentDuration: 15
   preparationBackgroundMusic: {fileID: 0}
   gameBackgroundMusic: {fileID: 8300000, guid: a0cdfe7939764f77abb56b5ec61f1818, type: 3}
@@ -453,10 +454,14 @@ MonoBehaviour:
   ascentMilestoneProgress: 0.2
   decelerationTurnSound: {fileID: 8300000, guid: b3d190c2acf4409bb0d66c193c3bcdde, type: 3}
   decelerationTurnSource: {fileID: 0}
+  decelerationTurnVolume: 4
   sessionEndSound: {fileID: 8300000, guid: 8aa9a4ffd5df433d812f21fa4cbb8bd2, type: 3}
   sessionEndSource: {fileID: 0}
+  sessionEndVolume: 4
   resultY: -1000
   returnDuration: 15
+  syncDescentWithMusic: 1
+  minimumDescentDuration: 3
   cameraParent: {fileID: 1864566416}
   cameraA: {fileID: 7573840998603897215}
   cameraB: {fileID: 2140590456}
@@ -1256,24 +1261,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &862900330
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 862900320}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 12e00ac637e7aebfb5b917d8bd89a39f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BonusStageMeteor
-  gameManager: {fileID: 94863870}
-  meteorPrefab: {fileID: 3105522718004126601, guid: 6c7791dfc745fcabe7b34b2b81b93c86, type: 3}
-  meteorParent: {fileID: 0}
-  startOffset: {x: -45, y: 15, z: -150}
-  endOffset: {x: -30, y: 10, z: 250}
-  travelSeconds: 8
 --- !u!114 &862900321
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1463,6 +1450,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 532593896}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &862900330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 862900320}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12e00ac637e7aebfb5b917d8bd89a39f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BonusStageMeteor
+  gameManager: {fileID: 94863870}
+  meteorPrefab: {fileID: 3105522718004126601, guid: 6c7791dfc745fcabe7b34b2b81b93c86, type: 3}
+  meteorParent: {fileID: 0}
+  startOffset: {x: -45, y: 15, z: -150}
+  endOffset: {x: -30, y: 10, z: 250}
+  travelSeconds: 8
 --- !u!1 &867065381
 GameObject:
   m_ObjectHideFlags: 0
@@ -1519,6 +1524,10 @@ PrefabInstance:
       propertyPath: gameManager
       value: 
       objectReference: {fileID: 94863870}
+    - target: {fileID: 2930253122065459972, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
+      propertyPath: damageScoreMultiplier
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 3488007904769363253, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: m_Name
       value: ISS(Boss)
@@ -2016,6 +2025,7 @@ MonoBehaviour:
   startGameAfterPrepare: 1
   sessionReadyPreshowSound: {fileID: 8300000, guid: 1cb745e317fe4b129f00821ee0adfba1, type: 3}
   sessionReadyPreshowSource: {fileID: 0}
+  sessionReadyPreshowVolume: 4
   onWarheadPrepared:
     m_PersistentCalls:
       m_Calls: []
@@ -3027,6 +3037,10 @@ PrefabInstance:
       propertyPath: aimPointerImage
       value: 
       objectReference: {fileID: 99629284}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: addedCountPattern1
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: impactEffectsParent
       value: 

@@ -141,10 +141,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   effectId: 0
-  maxHealth: 10
-  scoreValue: 100
+  hitKind: asteroid
+  maxHealth: 80
+  scoreValue: 500
+  visualModelPrefab: {fileID: 0}
+  visualModelMaterial: {fileID: 0}
+  visualModelScale: 0.5
+  hitSound: {fileID: 0}
+  hitSoundVolume: 1
+  destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0
+  spawnedDuringWave1: 0
 --- !u!1 &4416828533018762858 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3954050114118959953, guid: 14aefaa1480f3d248bd34aba85e0bfed, type: 3}
@@ -211,7 +219,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   effectId: 0
+  hitKind: asteroid
   maxHealth: 10
   scoreValue: 100
+  visualModelPrefab: {fileID: 0}
+  visualModelMaterial: {fileID: 0}
+  visualModelScale: 0.5
+  hitSound: {fileID: 0}
+  hitSoundVolume: 1
+  destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0
+  spawnedDuringWave1: 0

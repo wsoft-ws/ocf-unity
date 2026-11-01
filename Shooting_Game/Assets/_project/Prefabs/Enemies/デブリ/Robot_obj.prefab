@@ -152,10 +152,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   effectId: 0
   hitKind: arm
-  maxHealth: 10
-  scoreValue: 100
+  maxHealth: 100
+  scoreValue: 500
+  visualModelPrefab: {fileID: 0}
+  visualModelMaterial: {fileID: 0}
+  visualModelScale: 0.5
+  hitSound: {fileID: 0}
+  hitSoundVolume: 1
+  destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0
+  spawnedDuringWave1: 0
 --- !u!64 &7977202106418930724
 MeshCollider:
   m_ObjectHideFlags: 0

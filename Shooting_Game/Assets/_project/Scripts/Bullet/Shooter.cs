@@ -36,8 +36,6 @@ public class Shooter : MonoBehaviour
 
     [Header("外部値による発射変更")]
     [SerializeField] private int externalEffectMode = -1;
-    [SerializeField, Min(0f)] private float mode0DamageMultiplier = 2f;
-    [SerializeField, Min(0f)] private float mode1DamageMultiplier = 0.5f;
     [SerializeField, Min(0f)] private float mode2CooldownMultiplier = 1f / 3f;
 
     [Header("スコア倍率")]
@@ -72,7 +70,6 @@ public class Shooter : MonoBehaviour
 
     private Vector3 originalPointerScale = Vector3.one;
     private bool hasOriginalPointerScale;
-
     private MovingFrame cameraFrame;
 
     [Header("Inspector Aimデバッグ")]
@@ -91,12 +88,8 @@ public class Shooter : MonoBehaviour
     [Header("通常弾")]
     [SerializeField, Min(0f)] private float bulletSpeed = 30f;
     [SerializeField] private Vector3 spawnOffset = Vector3.down;
-    [Tooltip("撃った弾を、飛んでいる間ずっとカメラの移動ルート(GameManagerのCamera Parent)の動きに合わせて動かします。" +
-        "カーブ中はカメラが弾より速く動き、向きも変わるので、合わせないと弾がカメラの後ろに置いていかれて見えなくなります。")]
     [SerializeField] private bool followCameraMovement = true;
-    [Tooltip("エイム補正。弾の見た目はそのままで、当たり判定の半径をこの倍率にします(1で補正なし)。分裂した弾にも同じ倍率をかけます。")]
     [SerializeField, Min(0f)] private float bulletHitRadiusMultiplier = 1.5f;
-    [Tooltip("撃ったカメラからこの距離より離れた弾は消します(0で無効)。ステージは周回しているので、遠くまで飛んだ弾が後のステージに戻ってこないようにします。")]
     [SerializeField, Min(0f)] private float bulletMaxDistance = 600f;
 
     [Header("発射音")]
@@ -109,23 +102,15 @@ public class Shooter : MonoBehaviour
     [System.Serializable]
     private class ShotSoundEffect
     {
-        [Tooltip("音量の補正。エフェクトで変わった音量を、エフェクトのない弾頭(Rapid)にそろえるために使います。" +
-            "ローパスや低いピッチは小さく、ディストーションは大きく聞こえるので、1を基準に上下させます(1より大きくもできます)。")]
         [Min(0f)] public float volume = 1f;
-        [Tooltip("音の高さ(再生速度)。1でそのまま、小さいほど低く重く、大きいほど高く軽くなります。")]
         [Range(0.3f, 2f)] public float pitch = 1f;
-        [Tooltip("ローパス(こもった音)。通す上限の周波数(Hz)。0で無効。")]
         [Min(0f)] public float lowPassCutoff;
-        [Tooltip("ローパスの共鳴。大きいほど上限の周波数付近が強調され、癖のある音になります。")]
         [Range(1f, 10f)] public float lowPassResonance = 1f;
-        [Tooltip("ディストーション(歪み)の強さ。0で無効。")]
         [Range(0f, 1f)] public float distortionLevel;
-        [Tooltip("エコー(やまびこ)")]
         public bool echo;
         [Min(10f)] public float echoDelayMs = 120f;
         [Range(0f, 1f)] public float echoDecay = 0.4f;
         [Range(0f, 1f)] public float echoWetMix = 0.5f;
-        [Tooltip("リバーブ(残響)")]
         public bool reverb;
         public AudioReverbPreset reverbPreset = AudioReverbPreset.Hallway;
 
@@ -133,7 +118,6 @@ public class Shooter : MonoBehaviour
     }
 
     [Header("発射音のエフェクト(弾頭ごと)")]
-    [Tooltip("添字がexternalEffectMode（warheadId）に対応します(0:Heavy、1:Spread、2:Rapid、3:Homing)。エフェクトがない弾頭と通常弾は元の発射音のままです。")]
     [SerializeField] private ShotSoundEffect[] shotSoundEffectsByWarheadId =
     {
         new ShotSoundEffect { volume = 2f, pitch = 0.7f, lowPassCutoff = 450f, lowPassResonance = 2f },
@@ -142,7 +126,6 @@ public class Shooter : MonoBehaviour
         new ShotSoundEffect { volume = 0.7f, echo = true, reverb = true },
     };
 
-    // エフェクトはAudioSource全体にかかるので、弾頭ごとに別のAudioSourceで鳴らす(前の音の残響まで切り替わらないように)
     private readonly System.Collections.Generic.Dictionary<int, AudioSource> shotAudioSourcesByWarheadId =
         new System.Collections.Generic.Dictionary<int, AudioSource>();
 
@@ -166,7 +149,6 @@ public class Shooter : MonoBehaviour
         if (shuttleSessionController == null) shuttleSessionController = FindFirstObjectByType<ShuttleSessionController>();
         if (shooterCamera == null) shooterCamera = GetComponentInChildren<Camera>();
         if (bulletsParent == null) bulletsParent = transform;
-        // 撃つ前から動きを測っておく(最初の1発で速度0にならないように)
         if (followCameraMovement) GetCameraFrame();
         ResolveAimPointerImage();
         UpdateAimPointerSprite();
@@ -220,10 +202,6 @@ public class Shooter : MonoBehaviour
         ResetScoreMultiplier();
     }
 
-    /// <summary>
-    /// Clears the assignment and presentation left by the previous Shuttle session.
-    /// This is important when a following session has fewer pods than the prior one.
-    /// </summary>
     public void ClearShuttlePod()
     {
         podId = -1;
@@ -335,8 +313,6 @@ public class Shooter : MonoBehaviour
         aimPointerImage.sprite = selectedSprite;
     }
 
-    // 実行中だけ大きさを変える。エディタ上(OnValidate)でも変えると、スクリプトの再読み込みのたびに
-    // 倍率がかかった大きさを元の大きさとして覚え直し、シーンに保存される照準がどんどん大きくなってしまう
     private void UpdateAimPointerSize()
     {
         if (aimPointer == null || !Application.isPlaying)
@@ -348,8 +324,7 @@ public class Shooter : MonoBehaviour
             hasOriginalPointerScale = true;
         }
 
-        aimPointer.localScale =
-            originalPointerScale * Mathf.Max(0f, pointerSizeMultiplier);
+        aimPointer.localScale = originalPointerScale * Mathf.Max(0f, pointerSizeMultiplier);
     }
 
     private void UpdateAimPointer(string screen, float x, float y)
@@ -455,7 +430,7 @@ public class Shooter : MonoBehaviour
     {
         if (!CanShootNow() || firingCamera == null) return;
 
-        Bullet prefab = SelectNormalBulletPrefab();
+        Bullet prefab = SelectBulletPrefab();
         if (prefab == null) return;
 
         Vector3 direction = firingCamera.ScreenPointToRay(screenPosition).direction.normalized;
@@ -468,7 +443,7 @@ public class Shooter : MonoBehaviour
         bullet.SetImpactEffectsParent(impactEffectsParent);
         bullet.SetHitRadiusMultiplier(bulletHitRadiusMultiplier);
         bullet.SetMaxDistance(bulletMaxDistance, firingCamera.transform);
-        bullet.SetDamageMultiplier(GetDamageMultiplier());
+        bullet.SetDamageMultiplier(1f);
         if (bullet is Bullet4 split) split.SetSplitVelocitySettings(bulletSpeed, Vector3.zero);
         float speed = externalEffectMode == 3
             ? bulletSpeed / Mathf.Max(0.0001f, homingBulletSpeedDivisor)
@@ -480,19 +455,21 @@ public class Shooter : MonoBehaviour
         AddShotCount();
     }
 
-    private float GetDamageMultiplier()
+    private Bullet SelectBulletPrefab()
     {
-        if (externalEffectMode == 0) return Mathf.Max(0f, mode0DamageMultiplier);
-        if (externalEffectMode == 1) return Mathf.Max(0f, mode1DamageMultiplier);
-        return 1f;
-    }
-
-    private Bullet SelectNormalBulletPrefab()
-    {
-        if (externalEffectMode == 1 && splitBulletSourcePrefab != null) return splitBulletSourcePrefab;
-        if (externalEffectMode == 2 && mode2BulletPrefab != null) return mode2BulletPrefab;
-        if (externalEffectMode == 3 && homingBulletPrefab != null) return homingBulletPrefab;
-        return bulletPrefab;
+        switch (externalEffectMode)
+        {
+            case 0:
+                return bulletPrefab;
+            case 1:
+                return splitBulletSourcePrefab;
+            case 2:
+                return mode2BulletPrefab;
+            case 3:
+                return homingBulletPrefab;
+            default:
+                return null;
+        }
     }
 
     private void UpdateShotCount()
@@ -593,7 +570,6 @@ public class Shooter : MonoBehaviour
         return source;
     }
 
-    // カメラの移動ルートにMovingFrameがなければ付ける(3人のShooterで同じものを使う)
     private MovingFrame GetCameraFrame()
     {
         if (cameraFrame != null) return cameraFrame;
@@ -618,8 +594,6 @@ public class Shooter : MonoBehaviour
         inspectorDebugAimX = Mathf.Clamp01(inspectorDebugAimX);
         inspectorDebugAimY = Mathf.Clamp01(inspectorDebugAimY);
         scoreMultiplier = Mathf.Max(0, scoreMultiplier);
-        mode0DamageMultiplier = Mathf.Max(0f, mode0DamageMultiplier);
-        mode1DamageMultiplier = Mathf.Max(0f, mode1DamageMultiplier);
         mode2CooldownMultiplier = Mathf.Max(0f, mode2CooldownMultiplier);
         homingBulletSpeedDivisor = Mathf.Max(0.0001f, homingBulletSpeedDivisor);
         countDecreasePerSecond = Mathf.Max(0.0001f, countDecreasePerSecond);

@@ -157,10 +157,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   effectId: 0
   hitKind: asteroid
-  maxHealth: 1000000
+  maxHealth: 10000000
   scoreValue: 0
+  visualModelPrefab: {fileID: 0}
+  visualModelMaterial: {fileID: 0}
+  visualModelScale: 0.5
+  hitSound: {fileID: 0}
+  hitSoundVolume: 1
+  destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0
+  spawnedDuringWave1: 0
 --- !u!114 &3105522718004126608
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -175,6 +182,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MeteorShape
   minRadius: 7.5
   maxRadius: 15
+  minElongation: 1.2
+  maxElongation: 1.7
+  subdivisions: 3
+  lumpiness: 0.2
+  roughness: 0.05
+  minCraters: 3
+  maxCraters: 7
+  minCraterAngle: 12
+  maxCraterAngle: 30
+  craterDepth: 0.12
+  minBrightness: 0.8
+  maxBrightness: 1.2
 --- !u!114 &3105522718004126609
 MonoBehaviour:
   m_ObjectHideFlags: 0

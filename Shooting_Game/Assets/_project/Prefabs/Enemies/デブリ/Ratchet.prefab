@@ -130,10 +130,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   effectId: 0
   hitKind: ratchet
-  maxHealth: 10
+  maxHealth: 30
   scoreValue: 100
+  visualModelPrefab: {fileID: 0}
+  visualModelMaterial: {fileID: 0}
+  visualModelScale: 0.5
+  hitSound: {fileID: 0}
+  hitSoundVolume: 1
+  destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0
+  spawnedDuringWave1: 0
 --- !u!136 &6795244233406225509
 CapsuleCollider:
   m_ObjectHideFlags: 0

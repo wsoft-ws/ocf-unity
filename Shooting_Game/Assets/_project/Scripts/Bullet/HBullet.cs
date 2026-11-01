@@ -14,7 +14,8 @@ public class HBullet : Bullet
     [SerializeField, Min(0)] private int remainingHomingStartDelayFrames;
     [SerializeField] private LayerMask targetLayers = ~0;
 
-    private const float RotationScale = 50f;
+    private const float MaximumScoreForValueRatio = 10000f;
+
     private Rigidbody cachedRigidbody;
     private float travelSpeed;
     private bool hasTravelSpeed;
@@ -31,19 +32,28 @@ public class HBullet : Bullet
 
     public override void SetTravelVelocity(Vector3 velocity)
     {
-        if (cachedRigidbody == null) cachedRigidbody = GetComponent<Rigidbody>();
+        if (cachedRigidbody == null)
+            cachedRigidbody = GetComponent<Rigidbody>();
+
         travelSpeed = velocity.magnitude;
         hasTravelSpeed = travelSpeed > Mathf.Epsilon;
-        if (cachedRigidbody != null) cachedRigidbody.linearVelocity = velocity;
+
+        if (cachedRigidbody != null)
+            cachedRigidbody.linearVelocity = velocity;
+
         if (velocity.sqrMagnitude > Mathf.Epsilon)
             transform.rotation = Quaternion.LookRotation(velocity.normalized);
     }
 
     private void FixedUpdate()
     {
-        if (!hasTravelSpeed || cachedRigidbody == null) return;
-        Vector3 currentDirection = cachedRigidbody.linearVelocity.sqrMagnitude > Mathf.Epsilon
-            ? cachedRigidbody.linearVelocity.normalized : transform.forward;
+        if (!hasTravelSpeed || cachedRigidbody == null)
+            return;
+
+        Vector3 currentDirection =
+            cachedRigidbody.linearVelocity.sqrMagnitude > Mathf.Epsilon
+                ? cachedRigidbody.linearVelocity.normalized
+                : transform.forward;
 
         if (remainingHomingStartDelayFrames > 0)
         {
@@ -53,87 +63,144 @@ public class HBullet : Bullet
         }
 
         UpdateCurrentTarget(currentDirection);
+
         Vector3 newDirection = currentDirection;
+
         if (currentTarget != null)
         {
-            Vector3 toTarget = currentTarget.transform.position - transform.position;
+            Vector3 toTarget =
+                currentTarget.transform.position - transform.position;
+
             if (toTarget.sqrMagnitude > Mathf.Epsilon)
             {
                 Quaternion newRotation = Quaternion.Slerp(
                     Quaternion.LookRotation(currentDirection),
                     Quaternion.LookRotation(toTarget.normalized),
                     currentDirectionCorrectionRatio);
+
                 newDirection = newRotation * Vector3.forward;
                 transform.rotation = newRotation;
+
                 currentDirectionCorrectionRatio = Mathf.Clamp01(
-                    currentDirectionCorrectionRatio + directionCorrectionIncreasePerFrame);
+                    currentDirectionCorrectionRatio +
+                    directionCorrectionIncreasePerFrame);
             }
         }
-        cachedRigidbody.linearVelocity = newDirection.normalized * travelSpeed;
+
+        cachedRigidbody.linearVelocity =
+            newDirection.normalized * travelSpeed;
     }
 
     private void UpdateCurrentTarget(Vector3 currentDirection)
     {
-        if (IsCurrentTargetValid(currentDirection)) return;
+        if (IsCurrentTargetValid(currentDirection))
+            return;
+
         Enemy previousTarget = currentTarget;
         currentTarget = FindBestEnemy(currentDirection);
-        if (currentTarget != previousTarget) ResetDirectionCorrectionRatio();
+
+        if (currentTarget != previousTarget)
+            ResetDirectionCorrectionRatio();
     }
 
     private void ResetDirectionCorrectionRatio()
     {
-        currentDirectionCorrectionRatio = Mathf.Clamp01(directionCorrectionRatio);
+        currentDirectionCorrectionRatio =
+            Mathf.Clamp01(directionCorrectionRatio);
     }
 
     private bool IsCurrentTargetValid(Vector3 currentDirection)
     {
-        if (currentTarget == null || currentTarget.IsDead) return false;
-        return CalculateTargetEvaluation(currentDirection, currentTarget) <= targetEvaluationLimit;
+        if (currentTarget == null || currentTarget.IsDead)
+            return false;
+
+        return IsEnemyWithinAcquisitionConditions(
+            currentTarget,
+            currentDirection,
+            out _);
     }
 
     private Enemy FindBestEnemy(Vector3 currentDirection)
     {
         Collider[] hits = Physics.OverlapSphere(
-            transform.position, targetEvaluationLimit, targetLayers,
+            transform.position,
+            targetEvaluationLimit,
+            targetLayers,
             QueryTriggerInteraction.Collide);
+
         Enemy bestEnemy = null;
-        float bestValue = float.PositiveInfinity;
-        Quaternion currentRotation = Quaternion.LookRotation(currentDirection);
+        int bestScoreValue = -1;
+        float bestDistance = float.PositiveInfinity;
 
         foreach (Collider hit in hits)
         {
-            if (hit == null) continue;
+            if (hit == null)
+                continue;
+
             Enemy enemy = hit.GetComponentInParent<Enemy>();
-            if (enemy == null || enemy.IsDead) continue;
-            Vector3 toEnemy = enemy.transform.position - transform.position;
-            if (toEnemy.sqrMagnitude <= Mathf.Epsilon) continue;
-            float angle = Quaternion.Angle(
-                currentRotation, Quaternion.LookRotation(toEnemy.normalized));
-            if (angle > maximumAcquisitionAngle) continue;
-            float value = CalculateTargetEvaluation(currentDirection, enemy);
-            if (value > targetEvaluationLimit || value >= bestValue) continue;
-            bestValue = value;
+
+            if (enemy == null || enemy.IsDead)
+                continue;
+
+            if (!IsEnemyWithinAcquisitionConditions(
+                    enemy,
+                    currentDirection,
+                    out float distance))
+            {
+                continue;
+            }
+
+            int scoreValue = enemy.ScoreValue;
+
+            if (scoreValue < bestScoreValue)
+                continue;
+
+            // 同じ価値なら、より近い敵を選ぶ。
+            if (scoreValue == bestScoreValue &&
+                distance >= bestDistance)
+            {
+                continue;
+            }
+
             bestEnemy = enemy;
+            bestScoreValue = scoreValue;
+            bestDistance = distance;
         }
+
         return bestEnemy;
     }
 
-    private float CalculateTargetEvaluation(Vector3 currentDirection, Enemy enemy)
+    private bool IsEnemyWithinAcquisitionConditions(
+        Enemy enemy,
+        Vector3 currentDirection,
+        out float distance)
     {
-        if (enemy == null) return float.PositiveInfinity;
-        Vector3 toEnemy = enemy.transform.position - transform.position;
-        float distance = toEnemy.magnitude;
-        if (distance <= Mathf.Epsilon) return 0f;
-        Vector3 currentEuler = Quaternion.LookRotation(currentDirection).eulerAngles;
-        Vector3 targetEuler = Quaternion.LookRotation(toEnemy / distance).eulerAngles;
-        float x = Mathf.DeltaAngle(currentEuler.x, targetEuler.x);
-        float y = Mathf.DeltaAngle(currentEuler.y, targetEuler.y);
-        float z = Mathf.DeltaAngle(currentEuler.z, targetEuler.z);
-        float rotationMagnitude = Mathf.Sqrt(
-            Mathf.Pow(x / RotationScale, 2f) +
-            Mathf.Pow(y / RotationScale, 2f) +
-            Mathf.Pow(z / RotationScale, 2f));
-        return (1f + rotationMagnitude) * distance;
+        distance = float.PositiveInfinity;
+
+        if (enemy == null || enemy.IsDead)
+            return false;
+
+        Vector3 toEnemy =
+            enemy.transform.position - transform.position;
+
+        distance = toEnemy.magnitude;
+
+        if (distance <= Mathf.Epsilon)
+            return true;
+
+        float angle = Vector3.Angle(currentDirection, toEnemy);
+
+        if (angle > maximumAcquisitionAngle)
+            return false;
+
+        float valueRatio =
+            Mathf.Min(MaximumScoreForValueRatio, enemy.ScoreValue) /
+            MaximumScoreForValueRatio;
+
+        float maximumTargetDistance =
+            targetEvaluationLimit * valueRatio;
+
+        return distance <= maximumTargetDistance;
     }
 
     protected override void OnValidate()
@@ -141,9 +208,12 @@ public class HBullet : Bullet
         base.OnValidate();
         targetEvaluationLimit = Mathf.Max(0f, targetEvaluationLimit);
         directionCorrectionRatio = Mathf.Clamp01(directionCorrectionRatio);
-        directionCorrectionIncreasePerFrame = Mathf.Max(0f, directionCorrectionIncreasePerFrame);
-        maximumAcquisitionAngle = Mathf.Clamp(maximumAcquisitionAngle, 0f, 180f);
+        directionCorrectionIncreasePerFrame =
+            Mathf.Max(0f, directionCorrectionIncreasePerFrame);
+        maximumAcquisitionAngle =
+            Mathf.Clamp(maximumAcquisitionAngle, 0f, 180f);
         homingStartDelayFrames = Mathf.Max(0, homingStartDelayFrames);
-        remainingHomingStartDelayFrames = Mathf.Max(0, remainingHomingStartDelayFrames);
+        remainingHomingStartDelayFrames =
+            Mathf.Max(0, remainingHomingStartDelayFrames);
     }
 }

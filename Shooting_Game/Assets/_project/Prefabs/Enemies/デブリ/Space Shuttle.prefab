@@ -145,7 +145,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   effectId: 0
-  maxHealth: 10
-  scoreValue: 100
+  hitKind: asteroid
+  maxHealth: 400
+  scoreValue: 1500
+  visualModelPrefab: {fileID: 0}
+  visualModelMaterial: {fileID: 0}
+  visualModelScale: 0.5
+  hitSound: {fileID: 0}
+  hitSoundVolume: 1
+  destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0
+  spawnedDuringWave1: 0

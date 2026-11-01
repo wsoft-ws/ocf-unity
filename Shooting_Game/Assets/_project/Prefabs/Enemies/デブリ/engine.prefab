@@ -149,10 +149,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   effectId: 0
   hitKind: xenon
-  maxHealth: 10
-  scoreValue: 100
+  maxHealth: 300
+  scoreValue: 500
+  visualModelPrefab: {fileID: 0}
+  visualModelMaterial: {fileID: 0}
+  visualModelScale: 0.5
+  hitSound: {fileID: 0}
+  hitSoundVolume: 1
+  destroyWave1EnemyAtWave3: 1
   currentHealth: 0
   isDead: 0
+  spawnedDuringWave1: 0
 --- !u!136 &985160025746163961
 CapsuleCollider:
   m_ObjectHideFlags: 0

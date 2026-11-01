@@ -895,6 +895,14 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         lock (pendingAims)
             pendingAims.Clear();
+
+        if (shooters != null)
+        {
+            foreach (Shooter shooter in shooters)
+                if (shooter != null)
+                    shooter.ClearShuttlePod();
+        }
+
         podsById.Clear();
         connectedPodCount = 0;
         currentSessionId = -1;

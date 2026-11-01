@@ -220,6 +220,24 @@ public class Shooter : MonoBehaviour
         ResetScoreMultiplier();
     }
 
+    /// <summary>
+    /// Clears the assignment and presentation left by the previous Shuttle session.
+    /// This is important when a following session has fewer pods than the prior one.
+    /// </summary>
+    public void ClearShuttlePod()
+    {
+        podId = -1;
+        externalEffectMode = -1;
+        shuttleAimValid = false;
+        shuttleAimX = 0.5f;
+        shuttleAimY = 0.5f;
+        shuttleScreen = GetScreenNameForPlayer(playerIndex);
+        UpdateAimPointerSprite();
+        HideAimPointer();
+        ResetShotCount();
+        ResetScoreMultiplier();
+    }
+
     private void UpdateInspectorAimDebug()
     {
         if (!useInspectorAimDebug) return;
@@ -314,8 +332,7 @@ public class Shooter : MonoBehaviour
             selectedSprite = pointerSpritesByWarheadId[externalEffectMode];
         }
 
-        if (selectedSprite != null)
-            aimPointerImage.sprite = selectedSprite;
+        aimPointerImage.sprite = selectedSprite;
     }
 
     // 実行中だけ大きさを変える。エディタ上(OnValidate)でも変えると、スクリプトの再読み込みのたびに

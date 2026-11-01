@@ -13,6 +13,10 @@ public class Boss : Enemy
     [Header("軌道選択")]
     [SerializeField] private BossRouteType selectedRouteType;
     [SerializeField] private bool hasSelectedRoute;
+    [Tooltip("オンなら常にCamera 2(中央画面)の軌道を使い、出発点と到着点をその画面内に収める。Camera 1(左画面)に出て撃てなくなるのを防ぐ。")]
+    [SerializeField] private bool keepInCamera2Screen = true;
+    [Tooltip("中央画面に収めるとき、画面の端からどれだけ内側に置くか(1で画面の端まで、0.6で中央寄りの6割の範囲)。")]
+    [SerializeField, Range(.1f,1)] private float screenMargin = .6f;
     [Header("Camera 1基準の相対座標範囲")]
     [SerializeField] private Vector2 relativeXRange = new Vector2(-80,80), relativeYRange = new Vector2(-30,30), relativeZRange = new Vector2(100,200);
     [SerializeField, Min(0)] private float minimumRelativeRouteLength = 40;
@@ -41,8 +45,8 @@ public class Boss : Enemy
 
     protected override void Awake(){base.Awake();body=GetComponent<Rigidbody>();if(gameManager==null)gameManager=FindFirstObjectByType<GameManager>();SelectRandomRoute();GenerateRandomRelativeRoute();SelectRandomAngularVelocity();CalculateFixedWorldRoute();}
     private void FixedUpdate(){if(isDead)return;if(!hasCalculatedWorldRoute)CalculateFixedWorldRoute();UpdateLinearWorldMovement();Quaternion q=Quaternion.Euler(selectedAngularVelocity*Time.fixedDeltaTime);if(body)body.MoveRotation(body.rotation*q);else transform.rotation*=q;}
-    private void SelectRandomRoute(){selectedRouteType=Random.value<.5f?BossRouteType.Camera1:BossRouteType.Camera2;hasSelectedRoute=true;}
-    private Vector3 RandomRelative()=>new Vector3(Random.Range(relativeXRange.x,relativeXRange.y),Random.Range(relativeYRange.x,relativeYRange.y),Random.Range(relativeZRange.x,relativeZRange.y));
+    private void SelectRandomRoute(){selectedRouteType=keepInCamera2Screen?BossRouteType.Camera2:Random.value<.5f?BossRouteType.Camera1:BossRouteType.Camera2;hasSelectedRoute=true;}
+    private Vector3 RandomRelative(){float z=Random.Range(relativeZRange.x,relativeZRange.y);if(keepInCamera2Screen&&camera2!=null){float h=Mathf.Tan(camera2.fieldOfView*.5f*Mathf.Deg2Rad)*z*screenMargin,w=h*camera2.aspect;return new Vector3(Random.Range(-w,w),Random.Range(-h,h),z);}return new Vector3(Random.Range(relativeXRange.x,relativeXRange.y),Random.Range(relativeYRange.x,relativeYRange.y),z);}
     private void GenerateRandomRelativeRoute(){startRelativePosition=RandomRelative();endRelativePosition=startRelativePosition;for(int i=0;i<64;i++){endRelativePosition=RandomRelative();if(Vector3.Distance(startRelativePosition,endRelativePosition)>=minimumRelativeRouteLength)break;}}
     private Camera SelectedCamera()=>selectedRouteType==BossRouteType.Camera1?camera1:camera2;
     private void CalculateFixedWorldRoute(){if(!hasSelectedRoute)SelectRandomRoute();if(gameManager==null||gameManager.CameraParent==null){hasCalculatedWorldRoute=false;return;}Camera cam=SelectedCamera();if(cam==null){Debug.LogError($"選択軌道のカメラが設定されていません: {selectedRouteType}",this);hasCalculatedWorldRoute=false;return;}routeInitialRotation=EstimateInitialRouteRotation();float r=gameManager.TurnRadius,b=gameManager.Wave2And4Distance;Vector3 o=gameManager.RouteOrigin;Vector3 sp=new Vector3(o.x+r+b,o.y,o.z-r),ep=new Vector3(o.x+r,o.y,o.z-r);Quaternion rot=routeInitialRotation*Quaternion.Euler(0,270,0);Matrix4x4 rel=gameManager.CameraParent.worldToLocalMatrix*cam.transform.localToWorldMatrix;startWorldPosition=(Matrix4x4.TRS(sp,rot,Vector3.one)*rel).MultiplyPoint3x4(startRelativePosition);endWorldPosition=(Matrix4x4.TRS(ep,rot,Vector3.one)*rel).MultiplyPoint3x4(endRelativePosition);worldVelocity=(endWorldPosition-startWorldPosition)/Mathf.Max(.01f,wave4Duration);hasCalculatedWorldRoute=true;}

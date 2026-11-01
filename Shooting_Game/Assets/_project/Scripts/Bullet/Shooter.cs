@@ -109,6 +109,9 @@ public class Shooter : MonoBehaviour
     [System.Serializable]
     private class ShotSoundEffect
     {
+        [Tooltip("音量の補正。エフェクトで変わった音量を、エフェクトのない弾頭(Rapid)にそろえるために使います。" +
+            "ローパスや低いピッチは小さく、ディストーションは大きく聞こえるので、1を基準に上下させます(1より大きくもできます)。")]
+        [Min(0f)] public float volume = 1f;
         [Tooltip("音の高さ(再生速度)。1でそのまま、小さいほど低く重く、大きいほど高く軽くなります。")]
         [Range(0.3f, 2f)] public float pitch = 1f;
         [Tooltip("ローパス(こもった音)。通す上限の周波数(Hz)。0で無効。")]
@@ -133,10 +136,10 @@ public class Shooter : MonoBehaviour
     [Tooltip("添字がexternalEffectMode（warheadId）に対応します(0:Heavy、1:Spread、2:Rapid、3:Homing)。エフェクトがない弾頭と通常弾は元の発射音のままです。")]
     [SerializeField] private ShotSoundEffect[] shotSoundEffectsByWarheadId =
     {
-        new ShotSoundEffect { pitch = 0.7f, lowPassCutoff = 450f, lowPassResonance = 2f },
-        new ShotSoundEffect { pitch = 1.1f, distortionLevel = 0.95f },
+        new ShotSoundEffect { volume = 2f, pitch = 0.7f, lowPassCutoff = 450f, lowPassResonance = 2f },
+        new ShotSoundEffect { volume = 0.5f, pitch = 1.1f, distortionLevel = 0.95f },
         new ShotSoundEffect(),
-        new ShotSoundEffect { echo = true, reverb = true },
+        new ShotSoundEffect { volume = 0.7f, echo = true, reverb = true },
     };
 
     // エフェクトはAudioSource全体にかかるので、弾頭ごとに別のAudioSourceで鳴らす(前の音の残響まで切り替わらないように)
@@ -315,9 +318,11 @@ public class Shooter : MonoBehaviour
             aimPointerImage.sprite = selectedSprite;
     }
 
+    // 実行中だけ大きさを変える。エディタ上(OnValidate)でも変えると、スクリプトの再読み込みのたびに
+    // 倍率がかかった大きさを元の大きさとして覚え直し、シーンに保存される照準がどんどん大きくなってしまう
     private void UpdateAimPointerSize()
     {
-        if (aimPointer == null)
+        if (aimPointer == null || !Application.isPlaying)
             return;
 
         if (!hasOriginalPointerScale)
@@ -515,7 +520,15 @@ public class Shooter : MonoBehaviour
     {
         if (shotSound == null) return;
         SetupShotAudioSource();
-        GetShotAudioSource(externalEffectMode).PlayOneShot(shotSound, shotSoundVolume);
+        GetShotAudioSource(externalEffectMode).PlayOneShot(shotSound, shotSoundVolume * GetShotVolumeScale(externalEffectMode));
+    }
+
+    private float GetShotVolumeScale(int warheadId)
+    {
+        if (shotSoundEffectsByWarheadId == null || warheadId < 0 || warheadId >= shotSoundEffectsByWarheadId.Length)
+            return 1f;
+        ShotSoundEffect effect = shotSoundEffectsByWarheadId[warheadId];
+        return effect != null ? Mathf.Max(0f, effect.volume) : 1f;
     }
 
     private AudioSource GetShotAudioSource(int warheadId)

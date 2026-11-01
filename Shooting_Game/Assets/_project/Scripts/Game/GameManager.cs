@@ -54,6 +54,10 @@ public class GameManager : MonoBehaviour
     [Header("終了時の下降")]
     [SerializeField] private float resultY = -10f;
     [SerializeField, Min(0.01f)] private float returnDuration = 8f;
+    [Tooltip("オンなら、下降にかける時間をゲーム中のBGMの残り時間に合わせ、曲が終わるのと同時に着陸させる。BGMが流れていない・ループする・もう終わっているときはReturn Durationを使う。")]
+    [SerializeField] private bool syncDescentWithMusic = true;
+    [Tooltip("BGMに合わせるとき、残り時間がこれより短ければこの秒数で下降する(急降下を防ぐ)。")]
+    [SerializeField, Min(0.01f)] private float minimumDescentDuration = 3f;
     [Header("カメラ")]
     [SerializeField] private Transform cameraParent, cameraA, cameraB, cameraC;
     [SerializeField] private float cameraLocalHeight;
@@ -191,7 +195,8 @@ public class GameManager : MonoBehaviour
     private void StartArc(Vector2 c,float sa,float ea,float ss,float es,System.Action done){StopMovement();movementCoroutine=StartCoroutine(MoveArc(c,sa,ea,ss,es,done));}
     private IEnumerator MoveArc(Vector2 c,float sa,float ea,float ss,float es,System.Action done){float t=0,q=Mathf.PI*.5f,sign=ea<sa?-1:1;while(t<q){t=Mathf.Min(q,t+CalculateTurnSpeed(t,ss,es)/turnRadius*Time.deltaTime);SetArcPose(c,sa+sign*t*Mathf.Rad2Deg,gameplayY);yield return null;}SetArcPose(c,ea,gameplayY);movementCoroutine=null;done?.Invoke();}
     private void Descend(){currentState=GameState.CameraDescending;movementCoroutine=StartCoroutine(DescendRoutine());}
-    private IEnumerator DescendRoutine(){Vector3 s=cameraParent.position,e=new Vector3(routeOrigin.x,resultY,routeOrigin.z);for(float t=0;t<returnDuration;){t+=Time.deltaTime;float p=Mathf.Clamp01(t/returnDuration),d=p-Mathf.Sin(2*Mathf.PI*p)/(2*Mathf.PI);cameraParent.position=Vector3.LerpUnclamped(s,e,d);yield return null;}cameraParent.position=e;movementCoroutine=null;CompleteReturnMovement();}
+    private float GetDescentDuration(){if(!syncDescentWithMusic||backgroundMusicSource==null||!backgroundMusicSource.isPlaying||backgroundMusicSource.loop||backgroundMusicSource.clip!=gameBackgroundMusic||gameBackgroundMusic==null)return returnDuration;float remaining=(gameBackgroundMusic.length-backgroundMusicSource.time)/Mathf.Max(.01f,Mathf.Abs(backgroundMusicSource.pitch));return Mathf.Max(minimumDescentDuration,remaining);}
+    private IEnumerator DescendRoutine(){Vector3 s=cameraParent.position,e=new Vector3(routeOrigin.x,resultY,routeOrigin.z);float duration=GetDescentDuration();for(float t=0;t<duration;){t+=Time.deltaTime;float p=Mathf.Clamp01(t/duration),d=p-Mathf.Sin(2*Mathf.PI*p)/(2*Mathf.PI);cameraParent.position=Vector3.LerpUnclamped(s,e,d);yield return null;}cameraParent.position=e;movementCoroutine=null;CompleteReturnMovement();}
     private float CalculateTurnSpeed(float t,float s,float e){float q=Mathf.PI*.5f;t=Mathf.Clamp(t,0,q);return Mathf.Max(minimumTurnSpeed,((q-t)*s+t*e)/q+turnAccelerationAmount*Mathf.Sin(2*t))*routeSpeedMultiplier;}
     private void SetArcPose(Vector2 c,float angle,float y){float z=angle*Mathf.Deg2Rad;Vector2 p=c+new Vector2(Mathf.Cos(z),Mathf.Sin(z))*turnRadius;SetParentPoseWithY(p,180-angle,y);}
     private void SetParentPose(Vector2 p,float yaw)=>SetParentPoseWithY(p,yaw,gameplayY);

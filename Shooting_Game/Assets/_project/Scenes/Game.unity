@@ -2579,7 +2579,7 @@ PrefabInstance:
       objectReference: {fileID: 75396196}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: pointerSizeMultiplier
-      value: 2.1
+      value: 4.2
       objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: rightPointerContainer
@@ -2899,7 +2899,7 @@ PrefabInstance:
       objectReference: {fileID: 75396196}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: pointerSizeMultiplier
-      value: 2.1
+      value: 4.2
       objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: rightPointerContainer
@@ -3041,7 +3041,7 @@ PrefabInstance:
       objectReference: {fileID: 75396196}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: pointerSizeMultiplier
-      value: 2.1
+      value: 4.2
       objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: rightPointerContainer

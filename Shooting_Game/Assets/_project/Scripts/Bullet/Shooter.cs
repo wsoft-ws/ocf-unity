@@ -137,7 +137,7 @@ public class Shooter : MonoBehaviour
     [SerializeField] private ShotSoundEffect[] shotSoundEffectsByWarheadId =
     {
         new ShotSoundEffect { volume = 2f, pitch = 0.7f, lowPassCutoff = 450f, lowPassResonance = 2f },
-        new ShotSoundEffect { volume = 0.5f, pitch = 1.1f, distortionLevel = 0.95f },
+        new ShotSoundEffect { volume = 0.3f, pitch = 1.1f, distortionLevel = 0.95f },
         new ShotSoundEffect(),
         new ShotSoundEffect { volume = 0.7f, echo = true, reverb = true },
     };

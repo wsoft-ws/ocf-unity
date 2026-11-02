@@ -143,6 +143,9 @@ public sealed class ShuttleSessionController : MonoBehaviour
     private UdpClient udpClient;
     private Task tcpConnectionTask;
     private Task udpReceiveTask;
+    private Coroutine preparingCoroutine;
+    // プレショー再生中(session_ready未送信)のsid。準備中でなければ-1。
+    private int preparingSessionId = -1;
 
     private void Awake()
     {
@@ -475,6 +478,15 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 return;
             }
 
+            // プレショー中に同じsession_prepareが再送された場合は、進行中の準備をそのまま使う。
+            if (preparingSessionId >= 0 && preparingSessionId == message.sid)
+            {
+                Debug.LogWarning(
+                    $"準備中のsession_prepareを再度受信したため無視しました。sid={message.sid}",
+                    this);
+                return;
+            }
+
             // ゲームを開始できない状態(プレイ中やポストショー中など)なら、現在のセッションには触れずに失敗を返す。
             if (startGameAfterPrepare && !CanStartPreparedGame())
             {
@@ -485,6 +497,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 return;
             }
 
+            // 別のsidで準備し直す場合は、進行中の準備を取り消してから新しい準備を始める。
+            StopPreparing();
             ResetSessionState();
             currentSessionId = message.sid;
 
@@ -528,7 +542,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
             bool success = connectedPodCount > 0 && connectedPodCount <= 3;
 
             if (success)
-                StartCoroutine(PlayPreshowThenSendSessionReady(currentSessionId));
+            {
+                preparingSessionId = currentSessionId;
+                preparingCoroutine = StartCoroutine(PlayPreshowThenSendSessionReady(currentSessionId));
+            }
             else
                 SendSessionReady(currentSessionId, false);
         });
@@ -674,6 +691,9 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         yield return PlayPreshowRoutine();
 
+        preparingCoroutine = null;
+        preparingSessionId = -1;
+
         // プレショー中に状態が変わることもあるため、実際に開始できたかどうかでsession_readyの結果を決める。
         if (startGameAfterPrepare && !StartPreparedGame())
         {
@@ -685,6 +705,19 @@ public sealed class ShuttleSessionController : MonoBehaviour
         }
 
         SendSessionReady(sid, true);
+    }
+
+    private void StopPreparing()
+    {
+        if (preparingSessionId >= 0 && preparingCoroutine != null)
+        {
+            StopCoroutine(preparingCoroutine);
+            if (sessionReadyPreshowSource != null)
+                sessionReadyPreshowSource.Stop();
+        }
+
+        preparingCoroutine = null;
+        preparingSessionId = -1;
     }
 
     private bool CanStartPreparedGame()

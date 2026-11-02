@@ -65,6 +65,8 @@ public class Shooter : MonoBehaviour
     [SerializeField] private RectTransform rightPointerContainer;
     [SerializeField] private bool invertAimY;
     [SerializeField] private bool hidePointerWhenInvalid = false;
+    [Tooltip("準備画面とゲーム開始演出中もカーソルを表示します。外部Aimが未受信の場合は保存中の位置（初期値は中央）を使います。")]
+    [SerializeField] private bool showPointerBeforeGame = true;
     [Tooltip("カーソルの元の大きさに掛ける倍率。1で等倍、2で2倍です。")]
     [SerializeField, Min(0f)] private float pointerSizeMultiplier = 1f;
 
@@ -159,10 +161,16 @@ public class Shooter : MonoBehaviour
         SetupShotAudioSource();
     }
 
+    private void Start()
+    {
+        UpdateAimPointerBeforeGame();
+    }
+
     private void Update()
     {
         UpdateShotCount();
         UpdateInspectorAimDebug();
+        UpdateAimPointerBeforeGame();
 
         if (!allowMouseFire || !CanShootNow() || Mouse.current == null ||
             !Mouse.current.leftButton.wasPressedThisFrame)
@@ -200,7 +208,10 @@ public class Shooter : MonoBehaviour
         shuttleAimX = 0.5f;
         shuttleAimY = 0.5f;
         shuttleScreen = GetScreenNameForPlayer(playerIndex);
-        HideAimPointer();
+        if (ShouldShowPointerBeforeGame())
+            UpdateAimPointer(shuttleScreen, shuttleAimX, shuttleAimY);
+        else
+            HideAimPointer();
         ResetShotCount();
         ResetScoreMultiplier();
     }
@@ -217,6 +228,27 @@ public class Shooter : MonoBehaviour
         HideAimPointer();
         ResetShotCount();
         ResetScoreMultiplier();
+    }
+
+    private bool ShouldShowPointerBeforeGame()
+    {
+        if (!showPointerBeforeGame || gameManager == null)
+            return false;
+
+        return gameManager.CurrentState == GameManager.GameState.None ||
+               gameManager.CurrentState == GameManager.GameState.BeforeStart;
+    }
+
+    private void UpdateAimPointerBeforeGame()
+    {
+        if (useInspectorAimDebug || !ShouldShowPointerBeforeGame())
+            return;
+
+        string screen = NormalizeScreenName(shuttleScreen);
+        if (podId < 0)
+            screen = GetScreenNameForPlayer(playerIndex);
+
+        UpdateAimPointer(screen, shuttleAimX, shuttleAimY);
     }
 
     private void UpdateInspectorAimDebug()

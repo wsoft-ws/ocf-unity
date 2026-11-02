@@ -1518,7 +1518,7 @@ PrefabInstance:
       objectReference: {fileID: 1981245561}
     - target: {fileID: 2930253122065459972, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: maxHealth
-      value: 1000000
+      value: 100000000
       objectReference: {fileID: 0}
     - target: {fileID: 2930253122065459972, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: gameManager
@@ -1526,7 +1526,7 @@ PrefabInstance:
       objectReference: {fileID: 94863870}
     - target: {fileID: 2930253122065459972, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: damageScoreMultiplier
-      value: 30
+      value: 1000
       objectReference: {fileID: 0}
     - target: {fileID: 3488007904769363253, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: m_Name
@@ -3039,7 +3039,7 @@ PrefabInstance:
       objectReference: {fileID: 99629284}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: addedCountPattern1
-      value: 0.1
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: impactEffectsParent
@@ -3065,6 +3065,10 @@ PrefabInstance:
       propertyPath: centerPointerContainer
       value: 
       objectReference: {fileID: 768300871}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: mode2CooldownMultiplier
+      value: 0.1
+      objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: shuttleSessionController
       value: 

@@ -2027,9 +2027,11 @@ MonoBehaviour:
   unityUdpReceivePort: 5002
   startConnectionOnEnable: 1
   startGameAfterPrepare: 1
-  sessionReadyPreshowSound: {fileID: 8300000, guid: 1cb745e317fe4b129f00821ee0adfba1, type: 3}
-  sessionReadyPreshowSource: {fileID: 0}
-  sessionReadyPreshowVolume: 4
+  preshowPartASound: {fileID: 8300000, guid: 4e6c3670132047d8abf95b2cd1791af1, type: 3}
+  preshowPartBSound: {fileID: 8300000, guid: 27a5e91f486b4dcfa713c6e0901492fd, type: 3}
+  preshowSource: {fileID: 0}
+  preshowVolume: 4
+  preshowPartBDelaySeconds: 3
   onWarheadPrepared:
     m_PersistentCalls:
       m_Calls: []

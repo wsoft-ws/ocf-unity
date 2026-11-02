@@ -83,10 +83,14 @@ public sealed class ShuttleSessionController : MonoBehaviour
     [Tooltip("session_prepareの設定完了後、ゲームを開始します。")]
     [SerializeField] private bool startGameAfterPrepare = true;
 
-    [Header("session_ready(success)返信前のプレショー音")]
-    [SerializeField] private AudioClip sessionReadyPreshowSound;
-    [SerializeField] private AudioSource sessionReadyPreshowSource;
-    [SerializeField, Range(0f, 6f)] private float sessionReadyPreshowVolume = 4f;
+    [Header("プレショー音")]
+    [Tooltip("session_ready(success)を送る前に再生するAパートです。")]
+    [SerializeField] private AudioClip preshowPartASound;
+    [Tooltip("session_ready(success)送信の2秒後に再生し、終了後に上昇演出を開始するBパートです。")]
+    [SerializeField] private AudioClip preshowPartBSound;
+    [SerializeField] private AudioSource preshowSource;
+    [SerializeField, Range(0f, 6f)] private float preshowVolume = 4f;
+    [SerializeField, Min(0f)] private float preshowPartBDelaySeconds = 3f;
 
     [Header("受信イベント")]
     [Tooltip("playerIndex, podId, warheadId")]
@@ -144,7 +148,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
     private Task tcpConnectionTask;
     private Task udpReceiveTask;
     private Coroutine preparingCoroutine;
-    // プレショー再生中(session_ready未送信)のsid。準備中でなければ-1。
+    // A/Bパートの再生および上昇開始待ち中のsid。準備中でなければ-1。
     private int preparingSessionId = -1;
 
     private void Awake()
@@ -689,22 +693,39 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     private IEnumerator PlayPreshowThenSendSessionReady(int sid)
     {
-        yield return PlayPreshowRoutine();
+        // Aパートが完了した時点で、Shuttleに入力送信先を知らせる。
+        yield return PlayPreshowPart(preshowPartASound);
 
-        preparingCoroutine = null;
-        preparingSessionId = -1;
-
-        // プレショー中に状態が変わることもあるため、実際に開始できたかどうかでsession_readyの結果を決める。
-        if (startGameAfterPrepare && !StartPreparedGame())
+        // Aパートの間に状態が変わった場合は、successを送らない。
+        if (startGameAfterPrepare && !CanStartPreparedGame())
         {
             if (currentSessionId == sid)
                 ResetSessionState();
 
+            preparingCoroutine = null;
+            preparingSessionId = -1;
             SendSessionReady(sid, false);
             yield break;
         }
 
         SendSessionReady(sid, true);
+
+        yield return new WaitForSecondsRealtime(preshowPartBDelaySeconds);
+        yield return PlayPreshowPart(preshowPartBSound);
+
+        preparingCoroutine = null;
+        preparingSessionId = -1;
+
+        // Bパートの終了後に、既存の上昇演出からゲームを開始する。
+        if (startGameAfterPrepare && !StartPreparedGame())
+        {
+            Debug.LogWarning(
+                "Bパート再生中にゲーム開始条件が変わったため、上昇演出を開始できませんでした。",
+                this);
+
+            if (currentSessionId == sid)
+                ResetSessionState();
+        }
     }
 
     private void StopPreparing()
@@ -712,8 +733,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
         if (preparingSessionId >= 0 && preparingCoroutine != null)
         {
             StopCoroutine(preparingCoroutine);
-            if (sessionReadyPreshowSource != null)
-                sessionReadyPreshowSource.Stop();
+            if (preshowSource != null)
+                preshowSource.Stop();
         }
 
         preparingCoroutine = null;
@@ -727,19 +748,27 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     private IEnumerator PlayPreshowRoutine()
     {
-        if (sessionReadyPreshowSound == null)
+        yield return PlayPreshowPart(preshowPartASound);
+        yield return new WaitForSecondsRealtime(preshowPartBDelaySeconds);
+        yield return PlayPreshowPart(preshowPartBSound);
+    }
+
+    private IEnumerator PlayPreshowPart(AudioClip clip)
+    {
+        if (clip == null)
             yield break;
 
-        if (sessionReadyPreshowSource == null)
-            sessionReadyPreshowSource = gameObject.AddComponent<AudioSource>();
+        if (preshowSource == null)
+            preshowSource = gameObject.AddComponent<AudioSource>();
 
-        sessionReadyPreshowSource.playOnAwake = false;
-        sessionReadyPreshowSource.spatialBlend = 0;
-        sessionReadyPreshowSource.volume = sessionReadyPreshowVolume;
-        sessionReadyPreshowSource.clip = sessionReadyPreshowSound;
-        sessionReadyPreshowSource.Play();
+        preshowSource.playOnAwake = false;
+        preshowSource.loop = false;
+        preshowSource.spatialBlend = 0;
+        preshowSource.volume = preshowVolume;
+        preshowSource.clip = clip;
+        preshowSource.Play();
 
-        yield return new WaitWhile(() => sessionReadyPreshowSource.isPlaying);
+        yield return new WaitWhile(() => preshowSource.isPlaying);
     }
 
     private bool StartPreparedGame()
@@ -1080,6 +1109,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         shuttleTcpPort = Mathf.Clamp(shuttleTcpPort, 1, 65535);
         reconnectIntervalSeconds = Mathf.Max(0.1f, reconnectIntervalSeconds);
+        preshowPartBDelaySeconds = Mathf.Max(0f, preshowPartBDelaySeconds);
 
         if (string.IsNullOrWhiteSpace(shuttleHost))
             shuttleHost = "127.0.0.1";

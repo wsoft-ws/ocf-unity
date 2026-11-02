@@ -4,11 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
 public class Boss : Enemy
 {
-    public enum BossRouteType
-    {
-        Camera1,
-        Camera2
-    }
+    public enum BossRouteType { Camera1, Camera2 }
 
     [System.Serializable]
     public class DefeatedSpawnEntry
@@ -25,35 +21,40 @@ public class Boss : Enemy
     [Header("軌道選択")]
     [SerializeField] private BossRouteType selectedRouteType;
     [SerializeField] private bool hasSelectedRoute;
-    [Tooltip("オンなら常にCamera 2(中央画面)の軌道を使い、出発点と到着点をその画面内に収めます。")]
+    [Tooltip("オンなら常にCamera 2(中央画面)の軌道を使います。")]
     [SerializeField] private bool keepInCamera2Screen = true;
-    [Tooltip("画面の端からどれだけ内側に配置するか。1で端まで、0.6で中央寄りの6割です。")]
     [SerializeField, Range(0.1f, 1f)] private float screenMargin = 0.6f;
 
-    [Header("選択Camera基準の相対座標範囲")]
+    [Header("WAVE4開始・終了時のカメラ相対座標範囲")]
     [SerializeField] private Vector2 relativeXRange = new Vector2(-80f, 80f);
     [SerializeField] private Vector2 relativeYRange = new Vector2(-30f, 30f);
     [SerializeField] private Vector2 relativeZRange = new Vector2(100f, 200f);
     [SerializeField, Min(0f)] private float minimumRelativeRouteLength = 40f;
 
-    [Header("生成時に決定された相対座標")]
+    [Header("生成時に決定されたWAVE4相対座標")]
     [SerializeField] private Vector3 startRelativePosition;
     [SerializeField] private Vector3 endRelativePosition;
 
     [Header("全区間移動設定")]
-    [Tooltip("WAVE4終了後もこの秒数だけ同じ直線上を移動します。")]
     [SerializeField, Min(0f)] private float movementSecondsAfterWave4 = 10f;
-    [Tooltip("WAVEとWAVEの間の旋回中も、直前までの速度で同じ直線上を進めます。")]
-    [SerializeField] private bool moveDuringTurns = true;
     [SerializeField] private bool useManualProgress;
     [SerializeField, Range(-1f, 2f)] private float manualProgress;
 
     [Header("確定済みワールド直線")]
     [SerializeField] private Vector3 startWorldPosition;
+    [SerializeField] private Vector3 wave4StartWorldPosition;
     [SerializeField] private Vector3 endWorldPosition;
     [SerializeField] private Vector3 worldVelocity;
     [SerializeField] private float calculatedProgress;
     [SerializeField] private bool hasCalculatedWorldRoute;
+
+    [Header("計算済みルート時間")]
+    [SerializeField] private float calculatedSecondsBeforeWave4;
+    [SerializeField] private float calculatedWave4Seconds;
+    [SerializeField] private float calculatedTotalRouteSeconds;
+    [SerializeField] private float calculatedTurn1Seconds;
+    [SerializeField] private float calculatedTurn2Seconds;
+    [SerializeField] private float calculatedTurn3Seconds;
 
     [Header("ランダム回転（度/秒）")]
     [SerializeField] private Vector3 minimumAngularVelocity = new Vector3(-20f, -20f, -20f);
@@ -76,8 +77,6 @@ public class Boss : Enemy
     private bool wave4Finished;
     private float elapsedRouteSeconds;
     private float elapsedAfterWave4;
-    private float lastWaveProgress;
-    private Vector3 positionAtWave4End;
     private GameManager.GameState previousState;
 
     public BossRouteType SelectedRouteType => selectedRouteType;
@@ -93,53 +92,47 @@ public class Boss : Enemy
         base.Awake();
         body = GetComponent<Rigidbody>();
         initialRotation = transform.rotation;
-
-        if (gameManager == null)
-            gameManager = FindFirstObjectByType<GameManager>();
-
+        if (gameManager == null) gameManager = FindFirstObjectByType<GameManager>();
         InitializeRouteForSession();
     }
 
     private void FixedUpdate()
     {
-        if (isDead || gameManager == null || !hasCalculatedWorldRoute)
-            return;
-
+        if (isDead || gameManager == null || !hasCalculatedWorldRoute) return;
         GameManager.GameState state = gameManager.CurrentState;
 
         if (!routeMovementStarted)
         {
             if (state != GameManager.GameState.Wave1)
             {
-                MoveToRoutePosition(0f);
+                SetBossPosition(startWorldPosition);
                 previousState = state;
                 return;
             }
-
             routeMovementStarted = true;
             elapsedRouteSeconds = 0f;
             elapsedAfterWave4 = 0f;
             wave4Finished = false;
-            lastWaveProgress = 0f;
         }
 
-        if (!wave4Finished &&
-            previousState == GameManager.GameState.Wave4 &&
-            state != GameManager.GameState.Wave4)
+        // 状態遷移時は境界点を厳密に合わせ、FixedUpdateとCoroutineの更新差を残さない。
+        if (previousState == GameManager.GameState.TurningToWave4 && state == GameManager.GameState.Wave4)
+        {
+            elapsedRouteSeconds = calculatedSecondsBeforeWave4;
+            SetBossPosition(wave4StartWorldPosition);
+        }
+
+        if (!wave4Finished && previousState == GameManager.GameState.Wave4 && state != GameManager.GameState.Wave4)
         {
             wave4Finished = true;
+            elapsedRouteSeconds = calculatedTotalRouteSeconds;
             elapsedAfterWave4 = 0f;
-            positionAtWave4End = transform.position;
+            calculatedProgress = 1f;
+            SetBossPosition(endWorldPosition);
         }
 
-        if (wave4Finished)
-        {
-            UpdateAfterWave4Movement();
-        }
-        else
-        {
-            UpdateWave1ToWave4Movement(state);
-        }
+        if (wave4Finished) UpdateAfterWave4Movement();
+        else UpdateWave1ToWave4Movement(state);
 
         RotateBoss();
         previousState = state;
@@ -147,62 +140,30 @@ public class Boss : Enemy
 
     private void UpdateWave1ToWave4Movement(GameManager.GameState state)
     {
-        bool isWaveOrTurn = IsWaveOrTurn(state);
-        if (!isWaveOrTurn)
-            return;
+        if (!IsWaveOrTurn(state)) return;
 
-        if (IsWave(state))
+        elapsedRouteSeconds = Mathf.Min(
+            calculatedTotalRouteSeconds,
+            elapsedRouteSeconds + Time.fixedDeltaTime);
+
+        if (useManualProgress)
         {
-            float totalWaveSeconds = Mathf.Max(0.01f, gameManager.RemainingPlaySeconds);
-            float consumedWaveSeconds = Mathf.Max(0f, GetInitialRemainingPlaySeconds() - totalWaveSeconds);
-            elapsedRouteSeconds = Mathf.Max(elapsedRouteSeconds, consumedWaveSeconds);
-            lastWaveProgress = Mathf.Clamp01(
-                elapsedRouteSeconds / Mathf.Max(0.01f, GetInitialRemainingPlaySeconds()));
+            calculatedProgress = manualProgress;
+            SetBossPosition(Vector3.LerpUnclamped(startWorldPosition, endWorldPosition, manualProgress));
         }
-        else if (moveDuringTurns)
+        else
         {
-            elapsedRouteSeconds += Time.fixedDeltaTime;
-            lastWaveProgress = Mathf.Clamp01(
-                elapsedRouteSeconds / Mathf.Max(0.01f, GetInitialRemainingPlaySeconds()));
+            calculatedProgress = elapsedRouteSeconds / Mathf.Max(0.01f, calculatedTotalRouteSeconds);
+            SetBossPosition(startWorldPosition + worldVelocity * elapsedRouteSeconds);
         }
-
-        float totalBeforeBonus = Mathf.Max(0.01f, GetInitialRemainingPlaySeconds());
-        float progressAtWave4End = totalBeforeBonus /
-            (totalBeforeBonus + Mathf.Max(0f, movementSecondsAfterWave4));
-
-        calculatedProgress = useManualProgress
-            ? manualProgress
-            : Mathf.Clamp01(lastWaveProgress) * progressAtWave4End;
-
-        MoveToRoutePosition(calculatedProgress);
     }
 
     private void UpdateAfterWave4Movement()
     {
-        elapsedAfterWave4 = Mathf.Min(
-            movementSecondsAfterWave4,
-            elapsedAfterWave4 + Time.fixedDeltaTime);
-
-        float bonusProgress = movementSecondsAfterWave4 <= Mathf.Epsilon
-            ? 1f
-            : elapsedAfterWave4 / movementSecondsAfterWave4;
-
-        float totalBeforeBonus = Mathf.Max(0.01f, GetInitialRemainingPlaySeconds());
-        float progressAtWave4End = totalBeforeBonus /
-            (totalBeforeBonus + Mathf.Max(0f, movementSecondsAfterWave4));
-
-        calculatedProgress = useManualProgress
-            ? manualProgress
-            : Mathf.Lerp(progressAtWave4End, 1f, bonusProgress);
-
-        MoveToRoutePosition(calculatedProgress);
-    }
-
-    private float initialRemainingPlaySeconds;
-
-    private float GetInitialRemainingPlaySeconds()
-    {
-        return Mathf.Max(0.01f, initialRemainingPlaySeconds);
+        if (elapsedAfterWave4 >= movementSecondsAfterWave4) return;
+        elapsedAfterWave4 = Mathf.Min(movementSecondsAfterWave4, elapsedAfterWave4 + Time.fixedDeltaTime);
+        SetBossPosition(endWorldPosition + worldVelocity * elapsedAfterWave4);
+        calculatedProgress = 1f + elapsedAfterWave4 / Mathf.Max(0.01f, calculatedTotalRouteSeconds);
     }
 
     private void InitializeRouteForSession()
@@ -215,23 +176,15 @@ public class Boss : Enemy
         wave4Finished = false;
         elapsedRouteSeconds = 0f;
         elapsedAfterWave4 = 0f;
-        lastWaveProgress = 0f;
         previousState = gameManager != null ? gameManager.CurrentState : GameManager.GameState.None;
 
         SelectRandomRoute();
         GenerateRandomRelativeRoute();
         SelectRandomAngularVelocity();
         CalculateFullSessionWorldRoute();
-
-        initialRemainingPlaySeconds = gameManager != null
-            ? Mathf.Max(0.01f, gameManager.RemainingPlaySeconds)
-            : 0.01f;
-
-        if (!hasCalculatedWorldRoute)
-            return;
+        if (!hasCalculatedWorldRoute) return;
 
         transform.SetPositionAndRotation(startWorldPosition, initialRotation);
-
         if (body != null)
         {
             body.position = startWorldPosition;
@@ -243,9 +196,8 @@ public class Boss : Enemy
 
     private void SelectRandomRoute()
     {
-        selectedRouteType = keepInCamera2Screen
-            ? BossRouteType.Camera2
-            : Random.value < 0.5f ? BossRouteType.Camera1 : BossRouteType.Camera2;
+        selectedRouteType = keepInCamera2Screen ? BossRouteType.Camera2 :
+            (Random.value < 0.5f ? BossRouteType.Camera1 : BossRouteType.Camera2);
         hasSelectedRoute = true;
     }
 
@@ -253,47 +205,31 @@ public class Boss : Enemy
     {
         float z = Random.Range(relativeZRange.x, relativeZRange.y);
         Camera selectedCamera = SelectedCamera();
-
         if (keepInCamera2Screen && selectedCamera != null)
         {
-            float halfHeight = Mathf.Tan(
-                selectedCamera.fieldOfView * 0.5f * Mathf.Deg2Rad) * z * screenMargin;
+            float halfHeight = Mathf.Tan(selectedCamera.fieldOfView * 0.5f * Mathf.Deg2Rad) * z * screenMargin;
             float halfWidth = halfHeight * selectedCamera.aspect;
-            return new Vector3(
-                Random.Range(-halfWidth, halfWidth),
-                Random.Range(-halfHeight, halfHeight),
-                z);
+            return new Vector3(Random.Range(-halfWidth, halfWidth), Random.Range(-halfHeight, halfHeight), z);
         }
-
-        return new Vector3(
-            Random.Range(relativeXRange.x, relativeXRange.y),
-            Random.Range(relativeYRange.x, relativeYRange.y),
-            z);
+        return new Vector3(Random.Range(relativeXRange.x, relativeXRange.y), Random.Range(relativeYRange.x, relativeYRange.y), z);
     }
 
     private void GenerateRandomRelativeRoute()
     {
         startRelativePosition = RandomRelative();
         endRelativePosition = startRelativePosition;
-
         for (int i = 0; i < 64; i++)
         {
             endRelativePosition = RandomRelative();
-            if (Vector3.Distance(startRelativePosition, endRelativePosition) >= minimumRelativeRouteLength)
-                break;
+            if (Vector3.Distance(startRelativePosition, endRelativePosition) >= minimumRelativeRouteLength) break;
         }
     }
 
-    private Camera SelectedCamera()
-    {
-        return selectedRouteType == BossRouteType.Camera1 ? camera1 : camera2;
-    }
+    private Camera SelectedCamera() => selectedRouteType == BossRouteType.Camera1 ? camera1 : camera2;
 
     private void CalculateFullSessionWorldRoute()
     {
-        if (!hasSelectedRoute)
-            SelectRandomRoute();
-
+        if (!hasSelectedRoute) SelectRandomRoute();
         if (gameManager == null || gameManager.CameraParent == null)
         {
             hasCalculatedWorldRoute = false;
@@ -309,81 +245,96 @@ public class Boss : Enemy
         }
 
         Vector3 origin = gameManager.RouteOrigin;
-        float turnRadius = gameManager.TurnRadius;
-
-        // WAVE1開始時のCamera Parent姿勢。
-        Vector3 wave1StartPosition = origin;
-        Quaternion wave1StartRotation = GetRouteBaseRotation();
-
-        // WAVE4終了時のCamera Parent姿勢。
-        Vector3 wave4EndPosition = new Vector3(
-            origin.x + turnRadius,
-            origin.y,
-            origin.z - turnRadius);
-        Quaternion wave4EndRotation = GetRouteBaseRotation() * Quaternion.Euler(0f, 270f, 0f);
+        float radius = gameManager.TurnRadius;
+        float wave4Distance = gameManager.Wave2And4Distance;
 
         Matrix4x4 cameraRelativeToParent =
             gameManager.CameraParent.worldToLocalMatrix * selectedCamera.transform.localToWorldMatrix;
 
-        Matrix4x4 startCameraMatrix =
-            Matrix4x4.TRS(wave1StartPosition, wave1StartRotation, Vector3.one) * cameraRelativeToParent;
-        Matrix4x4 endCameraMatrix =
-            Matrix4x4.TRS(wave4EndPosition, wave4EndRotation, Vector3.one) * cameraRelativeToParent;
+        Quaternion wave4ParentRotation =
+            gameManager.RouteInitialRotation * Quaternion.Euler(0f, 270f, 0f);
 
-        startWorldPosition = startCameraMatrix.MultiplyPoint3x4(startRelativePosition);
-        endWorldPosition = endCameraMatrix.MultiplyPoint3x4(endRelativePosition);
+        Vector3 wave4StartParentPosition = new Vector3(
+            origin.x + radius + wave4Distance, origin.y, origin.z - radius);
+        Vector3 wave4EndParentPosition = new Vector3(
+            origin.x + radius, origin.y, origin.z - radius);
 
-        float duration = Mathf.Max(
-            0.01f,
-            gameManager.RemainingPlaySeconds + movementSecondsAfterWave4);
-        worldVelocity = (endWorldPosition - startWorldPosition) / duration;
+        Matrix4x4 wave4StartCameraMatrix =
+            Matrix4x4.TRS(wave4StartParentPosition, wave4ParentRotation, Vector3.one) * cameraRelativeToParent;
+        Matrix4x4 wave4EndCameraMatrix =
+            Matrix4x4.TRS(wave4EndParentPosition, wave4ParentRotation, Vector3.one) * cameraRelativeToParent;
+
+        wave4StartWorldPosition = wave4StartCameraMatrix.MultiplyPoint3x4(startRelativePosition);
+        endWorldPosition = wave4EndCameraMatrix.MultiplyPoint3x4(endRelativePosition);
+
+        CalculateRouteDurations();
+        worldVelocity = (endWorldPosition - wave4StartWorldPosition) / Mathf.Max(0.01f, calculatedWave4Seconds);
+        startWorldPosition = wave4StartWorldPosition - worldVelocity * calculatedSecondsBeforeWave4;
+        calculatedTotalRouteSeconds = calculatedSecondsBeforeWave4 + calculatedWave4Seconds;
+
+        ValidateCalculatedRoute(wave4StartCameraMatrix, wave4EndCameraMatrix);
         hasCalculatedWorldRoute = true;
     }
 
-    private Quaternion GetRouteBaseRotation()
+    private void CalculateRouteDurations()
     {
-        if (gameManager == null || gameManager.CameraParent == null)
-            return Quaternion.identity;
+        float multiplier = Mathf.Max(0.01f, gameManager.RouteSpeedMultiplier);
+        float wave1Seconds = gameManager.Wave1Duration / multiplier;
+        float wave2Seconds = gameManager.Wave2Duration / multiplier;
+        float wave3Seconds = gameManager.Wave3Duration / multiplier;
+        calculatedWave4Seconds = gameManager.Wave4Duration / multiplier;
 
-        switch (gameManager.CurrentState)
-        {
-            case GameManager.GameState.Wave2:
-                return gameManager.CameraParent.rotation * Quaternion.Inverse(Quaternion.Euler(0f, 90f, 0f));
-            case GameManager.GameState.Wave3:
-                return gameManager.CameraParent.rotation * Quaternion.Inverse(Quaternion.Euler(0f, 180f, 0f));
-            case GameManager.GameState.Wave4:
-            case GameManager.GameState.ReturningToResult:
-            case GameManager.GameState.CameraDescending:
-            case GameManager.GameState.Result:
-                return gameManager.CameraParent.rotation * Quaternion.Inverse(Quaternion.Euler(0f, 270f, 0f));
-            default:
-                return gameManager.CameraParent.rotation;
-        }
+        float wave1Speed = gameManager.Wave1And3Distance / Mathf.Max(0.01f, gameManager.Wave1Duration);
+        float wave2Speed = gameManager.Wave2And4Distance / Mathf.Max(0.01f, gameManager.Wave2Duration);
+        float wave3Speed = gameManager.Wave1And3Distance / Mathf.Max(0.01f, gameManager.Wave3Duration);
+        float wave4Speed = gameManager.Wave2And4Distance / Mathf.Max(0.01f, gameManager.Wave4Duration);
+
+        calculatedTurn1Seconds = CalculateTurnDuration(wave1Speed, wave2Speed);
+        calculatedTurn2Seconds = CalculateTurnDuration(wave2Speed, wave3Speed);
+        calculatedTurn3Seconds = CalculateTurnDuration(wave3Speed, wave4Speed);
+        calculatedSecondsBeforeWave4 = wave1Seconds + calculatedTurn1Seconds + wave2Seconds +
+                                       calculatedTurn2Seconds + wave3Seconds + calculatedTurn3Seconds;
     }
 
-    private void MoveToRoutePosition(float progress)
+    private float CalculateTurnDuration(float startSpeed, float endSpeed)
     {
-        if (!hasCalculatedWorldRoute)
-            return;
+        const int steps = 4096;
+        float quarter = Mathf.PI * 0.5f;
+        float angleStep = quarter / steps;
+        float duration = 0f;
+        for (int i = 0; i < steps; i++)
+        {
+            float angle = (i + 0.5f) * angleStep;
+            float baseSpeed = ((quarter - angle) * startSpeed + angle * endSpeed) / quarter;
+            float speed = Mathf.Max(gameManager.MinimumTurnSpeed,
+                baseSpeed + gameManager.TurnAccelerationAmount * Mathf.Sin(2f * angle)) *
+                gameManager.RouteSpeedMultiplier;
+            duration += gameManager.TurnRadius * angleStep / Mathf.Max(0.0001f, speed);
+        }
+        return duration;
+    }
 
-        Vector3 position = Vector3.LerpUnclamped(
-            startWorldPosition,
-            endWorldPosition,
-            progress);
+    private void ValidateCalculatedRoute(Matrix4x4 startCameraMatrix, Matrix4x4 endCameraMatrix)
+    {
+        Vector3 verifiedStart = startCameraMatrix.inverse.MultiplyPoint3x4(wave4StartWorldPosition);
+        Vector3 verifiedEnd = endCameraMatrix.inverse.MultiplyPoint3x4(endWorldPosition);
+        float startError = Vector3.Distance(verifiedStart, startRelativePosition);
+        float endError = Vector3.Distance(verifiedEnd, endRelativePosition);
+        if (startError > 0.001f || endError > 0.001f)
+            Debug.LogError($"BossのWAVE4相対位置計算に誤差があります。開始誤差={startError:F6}, 終了誤差={endError:F6}", this);
+    }
 
-        if (body != null)
-            body.MovePosition(position);
-        else
-            transform.position = position;
+    private void SetBossPosition(Vector3 position)
+    {
+        if (body != null) body.MovePosition(position);
+        else transform.position = position;
     }
 
     private void RotateBoss()
     {
-        Quaternion rotationStep = Quaternion.Euler(selectedAngularVelocity * Time.fixedDeltaTime);
-        if (body != null)
-            body.MoveRotation(body.rotation * rotationStep);
-        else
-            transform.rotation *= rotationStep;
+        Quaternion step = Quaternion.Euler(selectedAngularVelocity * Time.fixedDeltaTime);
+        if (body != null) body.MoveRotation(body.rotation * step);
+        else transform.rotation *= step;
     }
 
     private void SelectRandomAngularVelocity()
@@ -394,100 +345,57 @@ public class Boss : Enemy
             Random.Range(minimumAngularVelocity.z, maximumAngularVelocity.z));
     }
 
-    private static bool IsWave(GameManager.GameState state)
-    {
-        return state == GameManager.GameState.Wave1 ||
-               state == GameManager.GameState.Wave2 ||
-               state == GameManager.GameState.Wave3 ||
-               state == GameManager.GameState.Wave4;
-    }
+    private static bool IsWave(GameManager.GameState state) =>
+        state == GameManager.GameState.Wave1 || state == GameManager.GameState.Wave2 ||
+        state == GameManager.GameState.Wave3 || state == GameManager.GameState.Wave4;
 
-    private static bool IsWaveOrTurn(GameManager.GameState state)
-    {
-        return IsWave(state) ||
-               state == GameManager.GameState.TurningToWave2 ||
-               state == GameManager.GameState.TurningToWave3 ||
-               state == GameManager.GameState.TurningToWave4;
-    }
+    private static bool IsWaveOrTurn(GameManager.GameState state) =>
+        IsWave(state) || state == GameManager.GameState.TurningToWave2 ||
+        state == GameManager.GameState.TurningToWave3 || state == GameManager.GameState.TurningToWave4;
 
     public override void ReceiveDamage(int damage, Bullet attacker)
     {
-        if (isDead || damage <= 0)
-            return;
-
+        if (isDead || damage <= 0) return;
         int before = currentHealth;
         currentHealth = Mathf.Max(0, currentHealth - damage);
         int units = before / 10 - currentHealth / 10;
-
-        if (attacker != null && units > 0)
-            attacker.AddScoreToOwner(units * damageScoreMultiplier);
-
-        if (currentHealth <= 0)
-            Die(attacker);
+        if (attacker != null && units > 0) attacker.AddScoreToOwner(units * damageScoreMultiplier);
+        if (currentHealth <= 0) Die(attacker);
     }
 
     protected override void Die(Bullet attacker)
     {
-        if (isDead)
-            return;
-
+        if (isDead) return;
         isDead = true;
         currentHealth = 0;
-
-        if (body != null)
-        {
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
-        }
-
+        if (body != null) { body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; }
         if (attacker != null)
         {
             attacker.AddScoreToOwner(defeatBonusScore);
             attacker.ApplyDefeatedEnemyEffect(effectId, hitKind);
         }
-
         SpawnDefeatedPrefabs();
-
-        // リスタート時に同じBossを再利用するため、Boss本体はDestroyしない。
-        // 撃破後も表示状態は変更しない。
     }
 
-    public void ResetForSession()
-    {
-        InitializeRouteForSession();
-    }
+    public void ResetForSession() => InitializeRouteForSession();
 
     private void SpawnDefeatedPrefabs()
     {
-        if (defeatedSpawnEntries == null)
-            return;
-
+        if (defeatedSpawnEntries == null) return;
         Vector3 center = GetSpawnCenter();
-
         foreach (DefeatedSpawnEntry entry in defeatedSpawnEntries)
         {
-            if (entry == null || entry.prefab == null || entry.count <= 0)
-                continue;
-
+            if (entry == null || entry.prefab == null || entry.count <= 0) continue;
             for (int i = 0; i < entry.count; i++)
             {
                 Vector3 direction = Random.onUnitSphere;
-                GameObject spawned = Instantiate(
-                    entry.prefab,
-                    center + direction * Random.Range(0f, defeatedSpawnRadius),
-                    Random.rotation,
-                    defeatedSpawnParent);
-
-                Rigidbody spawnedBody =
-                    spawned.GetComponent<Rigidbody>() ?? spawned.GetComponentInChildren<Rigidbody>();
-
+                GameObject spawned = Instantiate(entry.prefab,
+                    center + direction * Random.Range(0f, defeatedSpawnRadius), Random.rotation, defeatedSpawnParent);
+                Rigidbody spawnedBody = spawned.GetComponent<Rigidbody>() ?? spawned.GetComponentInChildren<Rigidbody>();
                 if (spawnedBody != null)
                 {
-                    if (spawnedBody.isKinematic)
-                        spawnedBody.isKinematic = false;
-
-                    spawnedBody.linearVelocity =
-                        direction * Random.Range(0f, defeatedSpawnMaximumSpeed);
+                    if (spawnedBody.isKinematic) spawnedBody.isKinematic = false;
+                    spawnedBody.linearVelocity = direction * Random.Range(0f, defeatedSpawnMaximumSpeed);
                 }
             }
         }
@@ -498,61 +406,35 @@ public class Boss : Enemy
         Collider[] colliders = GetComponentsInChildren<Collider>(false);
         bool found = false;
         Bounds bounds = default;
-
-        foreach (Collider currentCollider in colliders)
+        foreach (Collider c in colliders)
         {
-            if (currentCollider == null ||
-                !currentCollider.enabled ||
-                !currentCollider.gameObject.activeInHierarchy)
-            {
-                continue;
-            }
-
-            if (!found)
-            {
-                bounds = currentCollider.bounds;
-                found = true;
-            }
-            else
-            {
-                bounds.Encapsulate(currentCollider.bounds);
-            }
+            if (c == null || !c.enabled || !c.gameObject.activeInHierarchy) continue;
+            if (!found) { bounds = c.bounds; found = true; }
+            else bounds.Encapsulate(c.bounds);
         }
-
         return found ? bounds.center : transform.position;
     }
 
     protected override void OnValidate()
     {
         base.OnValidate();
-        Normalize(ref relativeXRange);
-        Normalize(ref relativeYRange);
-        Normalize(ref relativeZRange);
+        Normalize(ref relativeXRange); Normalize(ref relativeYRange); Normalize(ref relativeZRange);
         minimumRelativeRouteLength = Mathf.Max(0f, minimumRelativeRouteLength);
         movementSecondsAfterWave4 = Mathf.Max(0f, movementSecondsAfterWave4);
         damageScoreMultiplier = Mathf.Max(0, damageScoreMultiplier);
         defeatBonusScore = Mathf.Max(0, defeatBonusScore);
         defeatedSpawnRadius = Mathf.Max(0f, defeatedSpawnRadius);
         defeatedSpawnMaximumSpeed = Mathf.Max(0f, defeatedSpawnMaximumSpeed);
-
         Vector3 minimum = Vector3.Min(minimumAngularVelocity, maximumAngularVelocity);
         Vector3 maximum = Vector3.Max(minimumAngularVelocity, maximumAngularVelocity);
-        minimumAngularVelocity = minimum;
-        maximumAngularVelocity = maximum;
-
+        minimumAngularVelocity = minimum; maximumAngularVelocity = maximum;
         if (defeatedSpawnEntries != null)
-        {
             foreach (DefeatedSpawnEntry entry in defeatedSpawnEntries)
-            {
-                if (entry != null)
-                    entry.count = Mathf.Max(0, entry.count);
-            }
-        }
+                if (entry != null) entry.count = Mathf.Max(0, entry.count);
     }
 
     private static void Normalize(ref Vector2 range)
     {
-        if (range.x > range.y)
-            range = new Vector2(range.y, range.x);
+        if (range.x > range.y) range = new Vector2(range.y, range.x);
     }
 }

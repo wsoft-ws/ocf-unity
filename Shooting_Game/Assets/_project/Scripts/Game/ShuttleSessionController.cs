@@ -86,7 +86,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
     [Header("プレショー音")]
     [Tooltip("session_ready(success)を送る前に再生するAパートです。")]
     [SerializeField] private AudioClip preshowPartASound;
-    [Tooltip("session_ready(success)送信の2秒後に再生し、終了後に上昇演出を開始するBパートです。")]
+    [Tooltip("session_ready(success)送信の3秒後に再生し、終了後に上昇演出を開始するBパートです。")]
     [SerializeField] private AudioClip preshowPartBSound;
     [SerializeField] private AudioSource preshowSource;
     [SerializeField, Range(0f, 6f)] private float preshowVolume = 4f;
@@ -150,6 +150,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
     private Coroutine preparingCoroutine;
     // A/Bパートの再生および上昇開始待ち中のsid。準備中でなければ-1。
     private int preparingSessionId = -1;
+    // session_ready(success)送信後、上昇演出を開始するまで保護するsid。該当しなければ-1。
+    private int acknowledgedSessionId = -1;
 
     private void Awake()
     {
@@ -482,6 +484,18 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 return;
             }
 
+            // session_ready(success)済みのセッションは、Bパート再生と上昇開始まで置き換えない。
+            // この間はGameManagerがまだPreparation/Noneのため、CanStartPreparedGameだけでは保護できない。
+            if (acknowledgedSessionId >= 0 && message.sid != acknowledgedSessionId)
+            {
+                Debug.LogWarning(
+                    $"session_ready送信済みのセッションを保護するため、別SIDのsession_prepareを拒否しました。" +
+                    $"acknowledgedSid={acknowledgedSessionId}, sid={message.sid}",
+                    this);
+                SendSessionReady(message.sid, false);
+                return;
+            }
+
             // プレショー中に同じsession_prepareが再送された場合は、進行中の準備をそのまま使う。
             if (preparingSessionId >= 0 && preparingSessionId == message.sid)
             {
@@ -708,13 +722,11 @@ public sealed class ShuttleSessionController : MonoBehaviour
             yield break;
         }
 
+        acknowledgedSessionId = sid;
         SendSessionReady(sid, true);
 
         yield return new WaitForSecondsRealtime(preshowPartBDelaySeconds);
         yield return PlayPreshowPart(preshowPartBSound);
-
-        preparingCoroutine = null;
-        preparingSessionId = -1;
 
         // Bパートの終了後に、既存の上昇演出からゲームを開始する。
         if (startGameAfterPrepare && !StartPreparedGame())
@@ -726,6 +738,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
             if (currentSessionId == sid)
                 ResetSessionState();
         }
+
+        preparingCoroutine = null;
+        preparingSessionId = -1;
+        acknowledgedSessionId = -1;
     }
 
     private void StopPreparing()
@@ -992,6 +1008,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
         podsById.Clear();
         connectedPodCount = 0;
         currentSessionId = -1;
+        acknowledgedSessionId = -1;
     }
 
     private void CloseCurrentTcpConnection()

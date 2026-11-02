@@ -217,6 +217,7 @@ public class GameManager : MonoBehaviour
         totalRemainingTime = TotalDuration;
         waveRemainingTime = 0;
         ChangeScreen(GameScreen.Game); UpdateTimerText(); UpdateScoreText(); StopMovement();
+        foreach (EnemySpawner spawner in FindObjectsByType<EnemySpawner>(FindObjectsSortMode.None)) spawner.ReleaseFrozenEnemies();
         movementCoroutine = StartCoroutine(Ascend());
         return true;
     }

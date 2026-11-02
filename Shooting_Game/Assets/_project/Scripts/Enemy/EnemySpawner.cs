@@ -76,6 +76,9 @@ public class EnemySpawner : MonoBehaviour
 
     private bool hasSpawned;
 
+    // ゲーム開始前に生成した敵は、待機中にルートから流れていかないよう止めておき、開始時に初速を与える。
+    private readonly List<(Rigidbody body, Vector3 velocity)> frozenEnemies = new List<(Rigidbody, Vector3)>();
+
     private void Awake()
     {
         if (gameManager == null) gameManager = FindFirstObjectByType<GameManager>();
@@ -91,6 +94,7 @@ public class EnemySpawner : MonoBehaviour
     public void RespawnAllEnemies()
     {
         hasSpawned = false;
+        frozenEnemies.Clear();
         SpawnAllEnemies();
     }
 
@@ -254,7 +258,7 @@ public class EnemySpawner : MonoBehaviour
             float max = Mathf.Max(turningEnemyMinimumSpeed, turningEnemyMaximumSpeed);
             Vector3 direction = Random.onUnitSphere;
             if (direction.sqrMagnitude <= Mathf.Epsilon) direction = Vector3.forward;
-            body.linearVelocity = direction.normalized * Random.Range(min, max) * initialSpeedMultiplier;
+            SetInitialVelocity(body, direction.normalized * Random.Range(min, max) * initialSpeedMultiplier);
             body.angularVelocity = Vector3.zero;
         }
         return enemy;
@@ -348,10 +352,30 @@ public class EnemySpawner : MonoBehaviour
         Rigidbody body = enemy.GetComponent<Rigidbody>();
         if (body != null)
         {
-            body.linearVelocity = direction * Random.Range(min, max) * initialSpeedMultiplier;
+            SetInitialVelocity(body, direction * Random.Range(min, max) * initialSpeedMultiplier);
             body.angularVelocity = Vector3.zero;
         }
         return enemy;
+    }
+
+    private void SetInitialVelocity(Rigidbody body, Vector3 velocity)
+    {
+        if (gameManager != null && gameManager.IsPlaying)
+        {
+            body.linearVelocity = velocity;
+            return;
+        }
+
+        body.linearVelocity = Vector3.zero;
+        if (velocity != Vector3.zero) frozenEnemies.Add((body, velocity));
+    }
+
+    // ゲーム開始時にGameManagerから呼ばれ、止めておいた敵に初速を与える。
+    public void ReleaseFrozenEnemies()
+    {
+        foreach ((Rigidbody body, Vector3 velocity) in frozenEnemies)
+            if (body != null) body.linearVelocity = velocity;
+        frozenEnemies.Clear();
     }
 
     private bool HasValidPrefab(WaveSpawnSettings settings) =>

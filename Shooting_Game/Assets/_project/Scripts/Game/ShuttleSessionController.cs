@@ -475,6 +475,16 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 return;
             }
 
+            // ゲームを開始できない状態(プレイ中やポストショー中など)なら、現在のセッションには触れずに失敗を返す。
+            if (startGameAfterPrepare && !CanStartPreparedGame())
+            {
+                Debug.LogWarning(
+                    $"GameManagerが開始可能な状態ではないため、session_readyで失敗を返します。sid={message.sid}",
+                    this);
+                SendSessionReady(message.sid, false);
+                return;
+            }
+
             ResetSessionState();
             currentSessionId = message.sid;
 
@@ -664,10 +674,22 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         yield return PlayPreshowRoutine();
 
-        SendSessionReady(sid, true);
+        // プレショー中に状態が変わることもあるため、実際に開始できたかどうかでsession_readyの結果を決める。
+        if (startGameAfterPrepare && !StartPreparedGame())
+        {
+            if (currentSessionId == sid)
+                ResetSessionState();
 
-        if (startGameAfterPrepare)
-            StartPreparedGame();
+            SendSessionReady(sid, false);
+            yield break;
+        }
+
+        SendSessionReady(sid, true);
+    }
+
+    private bool CanStartPreparedGame()
+    {
+        return gameManager != null && gameManager.CanStartPreparedSession;
     }
 
     private IEnumerator PlayPreshowRoutine()
@@ -687,12 +709,12 @@ public sealed class ShuttleSessionController : MonoBehaviour
         yield return new WaitWhile(() => sessionReadyPreshowSource.isPlaying);
     }
 
-    private void StartPreparedGame()
+    private bool StartPreparedGame()
     {
         if (gameManager == null)
         {
             Debug.LogError("GameManagerが設定されていません。", this);
-            return;
+            return false;
         }
 
         bool started = gameManager.StartPreparedSession();
@@ -702,6 +724,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 "GameManagerは現在の状態ではセッションを開始できませんでした。",
                 this);
         }
+
+        return started;
     }
 
     public void SendElementario(int podId, int newWarheadId)

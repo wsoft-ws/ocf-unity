@@ -88,7 +88,10 @@ public class Shooter : MonoBehaviour
     [Header("通常弾")]
     [SerializeField, Min(0f)] private float bulletSpeed = 30f;
     [SerializeField] private Vector3 spawnOffset = Vector3.down;
-    [SerializeField] private bool followCameraMovement = true;
+    [Tooltip("旋回中の発射時に、カメラの移動速度と旋回速度を弾の初速へ一度だけ加えます。弾は発射後にカメラへ追従しません。")]
+    [SerializeField] private bool inheritCameraMomentumWhileTurning = true;
+    [Tooltip("この角速度以上なら旋回中と判定します。単位は度/秒です。")]
+    [SerializeField, Min(0f)] private float turningThresholdDegreesPerSecond = 0.5f;
     [SerializeField, Min(0f)] private float bulletHitRadiusMultiplier = 1.5f;
     [SerializeField, Min(0f)] private float bulletMaxDistance = 600f;
 
@@ -149,7 +152,7 @@ public class Shooter : MonoBehaviour
         if (shuttleSessionController == null) shuttleSessionController = FindFirstObjectByType<ShuttleSessionController>();
         if (shooterCamera == null) shooterCamera = GetComponentInChildren<Camera>();
         if (bulletsParent == null) bulletsParent = transform;
-        if (followCameraMovement) GetCameraFrame();
+        if (inheritCameraMomentumWhileTurning) GetCameraFrame();
         ResolveAimPointerImage();
         UpdateAimPointerSprite();
         UpdateAimPointerSize();
@@ -445,12 +448,27 @@ public class Shooter : MonoBehaviour
         bullet.SetMaxDistance(bulletMaxDistance, firingCamera.transform);
         bullet.SetDamageMultiplier(1f);
         if (bullet is Bullet4 split) split.SetSplitVelocitySettings(bulletSpeed, Vector3.zero);
+
         float speed = externalEffectMode == 3
             ? bulletSpeed / Mathf.Max(0.0001f, homingBulletSpeedDivisor)
             : bulletSpeed;
-        SetBulletVelocity(bullet.GetComponent<Rigidbody>(), direction * speed);
-        if (followCameraMovement && GetCameraFrame() is MovingFrame frame)
-            bullet.gameObject.AddComponent<FollowMovingFrame>().Initialize(frame);
+
+        Vector3 bulletVelocity = direction * speed;
+
+        // 旋回中だけ、発射時点のカメラ側の慣性を弾の初速へ一度だけ加える。
+        // FollowMovingFrameは追加しないため、発射後の弾はカメラへ追従しない。
+        if (inheritCameraMomentumWhileTurning && GetCameraFrame() is MovingFrame frame)
+        {
+            float angularSpeedDegrees = frame.AngularVelocity.magnitude * Mathf.Rad2Deg;
+            if (angularSpeedDegrees >= turningThresholdDegreesPerSecond)
+            {
+                Vector3 offsetFromFrame = bullet.transform.position - frame.Position;
+                Vector3 rotationalVelocity = Vector3.Cross(frame.AngularVelocity, offsetFromFrame);
+                bulletVelocity += frame.Velocity + rotationalVelocity;
+            }
+        }
+
+        SetBulletVelocity(bullet.GetComponent<Rigidbody>(), bulletVelocity);
         PlayShotSound();
         AddShotCount();
     }
@@ -600,6 +618,7 @@ public class Shooter : MonoBehaviour
         addedCountPattern1 = Mathf.Max(0f, addedCountPattern1);
         currentShotCount = Mathf.Max(0f, currentShotCount);
         bulletSpeed = Mathf.Max(0f, bulletSpeed);
+        turningThresholdDegreesPerSecond = Mathf.Max(0f, turningThresholdDegreesPerSecond);
         bulletHitRadiusMultiplier = Mathf.Max(0f, bulletHitRadiusMultiplier);
         bulletMaxDistance = Mathf.Max(0f, bulletMaxDistance);
         shotSoundVolume = Mathf.Clamp01(shotSoundVolume);

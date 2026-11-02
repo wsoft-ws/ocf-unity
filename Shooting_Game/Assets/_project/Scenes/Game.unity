@@ -1526,7 +1526,7 @@ PrefabInstance:
       objectReference: {fileID: 94863870}
     - target: {fileID: 2930253122065459972, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: damageScoreMultiplier
-      value: 10
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 3488007904769363253, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: m_Name

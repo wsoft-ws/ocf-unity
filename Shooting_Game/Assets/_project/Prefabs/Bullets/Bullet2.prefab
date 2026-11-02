@@ -122,7 +122,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2529820532430980953}
   serializedVersion: 5
-  m_Mass: 1
+  m_Mass: 0.0001
   m_LinearDamping: 0
   m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -157,5 +157,7 @@ MonoBehaviour:
   impactEffectPrefab: {fileID: 4481293852238600053, guid: 18c0b9e720df941c399846fee0976bb8, type: 3}
   impactSoundPrefab: {fileID: 8879765001267538747, guid: 15c0ba9317d674c7faa7adb78b0aaa53, type: 3}
   trailMaterial: {fileID: 2100000, guid: beafb48d16b6bc2897af1112001c9c3b, type: 2}
+  trailTime: 0.25
+  trailWidth: 0.8
   lifetimeFrames: 1000
   remainingLifetimeFrames: 0

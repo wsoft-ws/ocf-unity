@@ -196,8 +196,6 @@ MonoBehaviour:
   homingBulletPrefab: {fileID: 4979759193091475270, guid: 4982afcc61d844b3b8cb08cfee4e14aa, type: 3}
   homingBulletSpeedDivisor: 5
   externalEffectMode: 2
-  mode0DamageMultiplier: 2
-  mode1DamageMultiplier: 0.5
   mode2CooldownMultiplier: 0.33333334
   scoreMultiplier: 10
   playerIndex: 0
@@ -229,11 +227,60 @@ MonoBehaviour:
   allowMouseFire: 1
   bulletSpeed: 100
   spawnOffset: {x: 0, y: -1, z: 0}
+  inheritCameraMomentumWhileTurning: 1
+  turningThresholdDegreesPerSecond: 0.5
+  bulletHitRadiusMultiplier: 1.5
+  bulletMaxDistance: 600
   shotSound: {fileID: 8300000, guid: 0aed20b0406c24e278df4766bc3c6966, type: 3}
   shotAudioSource: {fileID: 7897927649206506198}
   shotSoundVolume: 0.5
   shotSoundMinimumDistance: 1
   shotSoundMaximumDistance: 100
+  shotSoundEffectsByWarheadId:
+  - volume: 2
+    pitch: 0.7
+    lowPassCutoff: 450
+    lowPassResonance: 2
+    distortionLevel: 0
+    echo: 0
+    echoDelayMs: 120
+    echoDecay: 0.4
+    echoWetMix: 0.5
+    reverb: 0
+    reverbPreset: 13
+  - volume: 0.3
+    pitch: 1.1
+    lowPassCutoff: 0
+    lowPassResonance: 1
+    distortionLevel: 0.95
+    echo: 0
+    echoDelayMs: 120
+    echoDecay: 0.4
+    echoWetMix: 0.5
+    reverb: 0
+    reverbPreset: 13
+  - volume: 1
+    pitch: 1
+    lowPassCutoff: 0
+    lowPassResonance: 1
+    distortionLevel: 0
+    echo: 0
+    echoDelayMs: 120
+    echoDecay: 0.4
+    echoWetMix: 0.5
+    reverb: 0
+    reverbPreset: 13
+  - volume: 0.7
+    pitch: 1
+    lowPassCutoff: 0
+    lowPassResonance: 1
+    distortionLevel: 0
+    echo: 1
+    echoDelayMs: 120
+    echoDecay: 0.4
+    echoWetMix: 0.5
+    reverb: 1
+    reverbPreset: 13
   countDecreasePerSecond: 1
   addedCountPattern1: 0.5
   currentShotCount: 0

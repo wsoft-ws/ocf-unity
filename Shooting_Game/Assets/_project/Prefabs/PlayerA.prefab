@@ -217,7 +217,6 @@ MonoBehaviour:
   rightPointerContainer: {fileID: 0}
   invertAimY: 0
   hidePointerWhenInvalid: 0
-  showPointerBeforeGame: 1
   pointerSizeMultiplier: 1
   useInspectorAimDebug: 0
   inspectorDebugScreen: 1

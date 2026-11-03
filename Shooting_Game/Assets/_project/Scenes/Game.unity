@@ -240,7 +240,7 @@ Canvas:
   m_GameObject: {fileID: 68203500}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
+  m_RenderMode: 1
   m_Camera: {fileID: 898245228}
   m_PlaneDistance: 0.5
   m_PixelPerfect: 0
@@ -375,7 +375,7 @@ Canvas:
   m_GameObject: {fileID: 75396195}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
+  m_RenderMode: 1
   m_Camera: {fileID: 2107774012}
   m_PlaneDistance: 0.5
   m_PixelPerfect: 0
@@ -1229,7 +1229,7 @@ Canvas:
   m_GameObject: {fileID: 768300870}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
+  m_RenderMode: 1
   m_Camera: {fileID: 1981245561}
   m_PlaneDistance: 0.5
   m_PixelPerfect: 0

@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 6642640061219371951}
   - component: {fileID: 1594857590445296992}
   - component: {fileID: 3100451904835832284}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Bullet4Split
   m_TagString: Untagged
   m_Icon: {fileID: 0}

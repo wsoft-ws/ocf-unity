@@ -83,10 +83,14 @@ public sealed class ShuttleSessionController : MonoBehaviour
     [Tooltip("session_prepareの設定完了後、ゲームを開始します。")]
     [SerializeField] private bool startGameAfterPrepare = true;
 
-    [Header("session_ready(success)返信前のプレショー音")]
-    [SerializeField] private AudioClip sessionReadyPreshowSound;
-    [SerializeField] private AudioSource sessionReadyPreshowSource;
-    [SerializeField, Range(0f, 6f)] private float sessionReadyPreshowVolume = 4f;
+    [Header("プレショー音")]
+    [Tooltip("session_ready(success)を送る前に再生するAパートです。")]
+    [SerializeField] private AudioClip preshowPartASound;
+    [Tooltip("session_ready(success)送信の3秒後に再生し、終了後に上昇演出を開始するBパートです。")]
+    [SerializeField] private AudioClip preshowPartBSound;
+    [SerializeField] private AudioSource preshowSource;
+    [SerializeField, Range(0f, 6f)] private float preshowVolume = 4f;
+    [SerializeField, Min(0f)] private float preshowPartBDelaySeconds = 3f;
 
     [Header("受信イベント")]
     [Tooltip("playerIndex, podId, warheadId")]
@@ -143,6 +147,11 @@ public sealed class ShuttleSessionController : MonoBehaviour
     private UdpClient udpClient;
     private Task tcpConnectionTask;
     private Task udpReceiveTask;
+    private Coroutine preparingCoroutine;
+    // A/Bパートの再生および上昇開始待ち中のsid。準備中でなければ-1。
+    private int preparingSessionId = -1;
+    // session_ready(success)送信後、上昇演出を開始するまで保護するsid。該当しなければ-1。
+    private int acknowledgedSessionId = -1;
 
     private void Awake()
     {
@@ -475,6 +484,39 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 return;
             }
 
+            // session_ready(success)済みのセッションは、Bパート再生と上昇開始まで置き換えない。
+            // この間はGameManagerがまだPreparation/Noneのため、CanStartPreparedGameだけでは保護できない。
+            if (acknowledgedSessionId >= 0 && message.sid != acknowledgedSessionId)
+            {
+                Debug.LogWarning(
+                    $"session_ready送信済みのセッションを保護するため、別SIDのsession_prepareを拒否しました。" +
+                    $"acknowledgedSid={acknowledgedSessionId}, sid={message.sid}",
+                    this);
+                SendSessionReady(message.sid, false);
+                return;
+            }
+
+            // プレショー中に同じsession_prepareが再送された場合は、進行中の準備をそのまま使う。
+            if (preparingSessionId >= 0 && preparingSessionId == message.sid)
+            {
+                Debug.LogWarning(
+                    $"準備中のsession_prepareを再度受信したため無視しました。sid={message.sid}",
+                    this);
+                return;
+            }
+
+            // ゲームを開始できない状態(プレイ中やポストショー中など)なら、現在のセッションには触れずに失敗を返す。
+            if (startGameAfterPrepare && !CanStartPreparedGame())
+            {
+                Debug.LogWarning(
+                    $"GameManagerが開始可能な状態ではないため、session_readyで失敗を返します。sid={message.sid}",
+                    this);
+                SendSessionReady(message.sid, false);
+                return;
+            }
+
+            // 別のsidで準備し直す場合は、進行中の準備を取り消してから新しい準備を始める。
+            StopPreparing();
             ResetSessionState();
             currentSessionId = message.sid;
 
@@ -518,7 +560,10 @@ public sealed class ShuttleSessionController : MonoBehaviour
             bool success = connectedPodCount > 0 && connectedPodCount <= 3;
 
             if (success)
-                StartCoroutine(PlayPreshowThenSendSessionReady(currentSessionId));
+            {
+                preparingSessionId = currentSessionId;
+                preparingCoroutine = StartCoroutine(PlayPreshowThenSendSessionReady(currentSessionId));
+            }
             else
                 SendSessionReady(currentSessionId, false);
         });
@@ -662,37 +707,92 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     private IEnumerator PlayPreshowThenSendSessionReady(int sid)
     {
-        yield return PlayPreshowRoutine();
+        // Aパートが完了した時点で、Shuttleに入力送信先を知らせる。
+        yield return PlayPreshowPart(preshowPartASound);
 
+        // Aパートの間に状態が変わった場合は、successを送らない。
+        if (startGameAfterPrepare && !CanStartPreparedGame())
+        {
+            if (currentSessionId == sid)
+                ResetSessionState();
+
+            preparingCoroutine = null;
+            preparingSessionId = -1;
+            SendSessionReady(sid, false);
+            yield break;
+        }
+
+        acknowledgedSessionId = sid;
         SendSessionReady(sid, true);
 
-        if (startGameAfterPrepare)
-            StartPreparedGame();
+        yield return new WaitForSecondsRealtime(preshowPartBDelaySeconds);
+        yield return PlayPreshowPart(preshowPartBSound);
+
+        // Bパートの終了後に、既存の上昇演出からゲームを開始する。
+        if (startGameAfterPrepare && !StartPreparedGame())
+        {
+            Debug.LogWarning(
+                "Bパート再生中にゲーム開始条件が変わったため、上昇演出を開始できませんでした。",
+                this);
+
+            if (currentSessionId == sid)
+                ResetSessionState();
+        }
+
+        preparingCoroutine = null;
+        preparingSessionId = -1;
+        acknowledgedSessionId = -1;
+    }
+
+    private void StopPreparing()
+    {
+        if (preparingSessionId >= 0 && preparingCoroutine != null)
+        {
+            StopCoroutine(preparingCoroutine);
+            if (preshowSource != null)
+                preshowSource.Stop();
+        }
+
+        preparingCoroutine = null;
+        preparingSessionId = -1;
+    }
+
+    private bool CanStartPreparedGame()
+    {
+        return gameManager != null && gameManager.CanStartPreparedSession;
     }
 
     private IEnumerator PlayPreshowRoutine()
     {
-        if (sessionReadyPreshowSound == null)
-            yield break;
-
-        if (sessionReadyPreshowSource == null)
-            sessionReadyPreshowSource = gameObject.AddComponent<AudioSource>();
-
-        sessionReadyPreshowSource.playOnAwake = false;
-        sessionReadyPreshowSource.spatialBlend = 0;
-        sessionReadyPreshowSource.volume = sessionReadyPreshowVolume;
-        sessionReadyPreshowSource.clip = sessionReadyPreshowSound;
-        sessionReadyPreshowSource.Play();
-
-        yield return new WaitWhile(() => sessionReadyPreshowSource.isPlaying);
+        yield return PlayPreshowPart(preshowPartASound);
+        yield return new WaitForSecondsRealtime(preshowPartBDelaySeconds);
+        yield return PlayPreshowPart(preshowPartBSound);
     }
 
-    private void StartPreparedGame()
+    private IEnumerator PlayPreshowPart(AudioClip clip)
+    {
+        if (clip == null)
+            yield break;
+
+        if (preshowSource == null)
+            preshowSource = gameObject.AddComponent<AudioSource>();
+
+        preshowSource.playOnAwake = false;
+        preshowSource.loop = false;
+        preshowSource.spatialBlend = 0;
+        preshowSource.volume = preshowVolume;
+        preshowSource.clip = clip;
+        preshowSource.Play();
+
+        yield return new WaitWhile(() => preshowSource.isPlaying);
+    }
+
+    private bool StartPreparedGame()
     {
         if (gameManager == null)
         {
             Debug.LogError("GameManagerが設定されていません。", this);
-            return;
+            return false;
         }
 
         bool started = gameManager.StartPreparedSession();
@@ -702,6 +802,8 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 "GameManagerは現在の状態ではセッションを開始できませんでした。",
                 this);
         }
+
+        return started;
     }
 
     public void SendElementario(int podId, int newWarheadId)
@@ -906,6 +1008,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
         podsById.Clear();
         connectedPodCount = 0;
         currentSessionId = -1;
+        acknowledgedSessionId = -1;
     }
 
     private void CloseCurrentTcpConnection()
@@ -1023,6 +1126,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         shuttleTcpPort = Mathf.Clamp(shuttleTcpPort, 1, 65535);
         reconnectIntervalSeconds = Mathf.Max(0.1f, reconnectIntervalSeconds);
+        preshowPartBDelaySeconds = Mathf.Max(0f, preshowPartBDelaySeconds);
 
         if (string.IsNullOrWhiteSpace(shuttleHost))
             shuttleHost = "127.0.0.1";

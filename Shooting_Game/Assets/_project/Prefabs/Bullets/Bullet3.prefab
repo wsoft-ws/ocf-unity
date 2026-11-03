@@ -161,7 +161,7 @@ MonoBehaviour:
   trailWidth: 0.8
   lifetimeFrames: 1000
   remainingLifetimeFrames: 0
-  targetEvaluationLimit: 10
+  targetEvaluationLimit: 300
   directionCorrectionRatio: 0.1
   directionCorrectionIncreasePerFrame: 0.003
   maximumAcquisitionAngle: 50

@@ -104,6 +104,7 @@ public class GameManager : MonoBehaviour
     private float gameplayY;
     private Quaternion initialRotation;
     private Coroutine movementCoroutine;
+    private Coroutine postshowResetCoroutine;
 
     private void Awake()
     {
@@ -204,20 +205,19 @@ public class GameManager : MonoBehaviour
         else { keyboardStartPending = false; StartPreparedSession(); }
     }
 
+    // 準備画面で待機中(ポストショー後のリセットが済んでいる)の場合だけ、次のセッションを開始できる。
+    public bool CanStartPreparedSession => currentScreen == GameScreen.Preparation && currentState == GameState.None;
+
     public bool StartPreparedSession()
     {
-        if (currentScreen == GameScreen.Result && currentState == GameState.Result)
-        {
-            ResetGame();
-            foreach (EnemySpawner spawner in FindObjectsByType<EnemySpawner>(FindObjectsSortMode.None)) spawner.RespawnAllEnemies();
-        }
-        if (currentScreen != GameScreen.Preparation || currentState != GameState.None) return false;
+        if (!CanStartPreparedSession) return false;
         sessionEndSent = false;
         EnsureScoreArray(); Array.Clear(scores, 0, scores.Length);
         currentState = GameState.BeforeStart;
         totalRemainingTime = TotalDuration;
         waveRemainingTime = 0;
         ChangeScreen(GameScreen.Game); UpdateTimerText(); UpdateScoreText(); StopMovement();
+        foreach (EnemySpawner spawner in FindObjectsByType<EnemySpawner>(FindObjectsSortMode.None)) spawner.ReleaseFrozenEnemies();
         movementCoroutine = StartCoroutine(Ascend());
         return true;
     }
@@ -294,7 +294,18 @@ public class GameManager : MonoBehaviour
     private void SetParentPoseWithY(Vector2 p, float yaw, float y) { cameraParent.position = new Vector3(routeOrigin.x + p.x, y, routeOrigin.z + p.y); cameraParent.rotation = initialRotation * Quaternion.Euler(0, yaw, 0); }
 
     public void CompleteStartPerformance() { if (currentState != GameState.BeforeStart) return; PlayBackgroundMusic(gameBackgroundMusic, loopGameBackgroundMusic, backgroundMusicVolume); StartWave(GameState.Wave1); }
-    private void CompleteReturnMovement() { if (currentState == GameState.Result) return; currentState = GameState.Result; PlaySessionEndSound(); PlayBackgroundMusic(resultBackgroundMusic, loopResultBackgroundMusic, earthStationBackgroundMusicVolume); UpdateResultDisplay(); ChangeScreen(GameScreen.Result); if (!sessionEndSent && shuttleSessionController != null && shuttleSessionController.CurrentSessionId >= 0) { sessionEndSent = true; shuttleSessionController.SendSessionEndCompleted(); } }
+    private void CompleteReturnMovement() { if (currentState == GameState.Result) return; currentState = GameState.Result; PlaySessionEndSound(); PlayBackgroundMusic(resultBackgroundMusic, loopResultBackgroundMusic, earthStationBackgroundMusicVolume); UpdateResultDisplay(); ChangeScreen(GameScreen.Result); if (!sessionEndSent && shuttleSessionController != null && shuttleSessionController.CurrentSessionId >= 0) { sessionEndSent = true; shuttleSessionController.SendSessionEndCompleted(); } StopPostshowReset(); postshowResetCoroutine = StartCoroutine(ResetAfterPostshow()); }
+
+    // ポストショー終了後はプレイヤーがゲームエリアから退出するため、重いリセット(敵の破棄と再生成)をここでまとめて行う。
+    private IEnumerator ResetAfterPostshow()
+    {
+        if (sessionEndSound != null) yield return new WaitForSeconds(sessionEndSound.length);
+        postshowResetCoroutine = null;
+        ResetGame();
+        foreach (EnemySpawner spawner in FindObjectsByType<EnemySpawner>(FindObjectsSortMode.None)) spawner.RespawnAllEnemies();
+    }
+
+    private void StopPostshowReset() { if (postshowResetCoroutine != null) { StopCoroutine(postshowResetCoroutine); postshowResetCoroutine = null; } }
     public void CompleteCameraDescent() { if (currentState == GameState.CameraDescending) CompleteReturnMovement(); }
     public void CompleteResultBoardSlide() { if (currentState != GameState.Result) CompleteReturnMovement(); }
 
@@ -330,7 +341,7 @@ public class GameManager : MonoBehaviour
 
     private int[] CalculateRanks() { int[] r = { 1, 1, 1 }; for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) if (scores[j] > scores[i]) r[i]++; return r; }
     private void CheckReset() { if (Keyboard.current == null) return; bool shift = Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed; if (shift && Keyboard.current.escapeKey.wasPressedThisFrame) ResetGame(); }
-    private void ResetGame() { foreach (Bullet b in FindObjectsByType<Bullet>(FindObjectsSortMode.None)) if (b != null) Destroy(b.gameObject); foreach (Enemy e in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) if (e != null && !(e is Boss)) Destroy(e.gameObject); EnsureScoreArray(); Array.Clear(scores, 0, 3); sessionEndSent = false; ShowPreparation(); foreach (Boss boss in FindObjectsByType<Boss>(FindObjectsSortMode.None)) if (boss != null) boss.ResetForSession(); }
+    private void ResetGame() { StopPostshowReset(); foreach (Bullet b in FindObjectsByType<Bullet>(FindObjectsSortMode.None)) if (b != null) Destroy(b.gameObject); foreach (Enemy e in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) if (e != null && !(e is Boss)) Destroy(e.gameObject); EnsureScoreArray(); Array.Clear(scores, 0, 3); sessionEndSent = false; ShowPreparation(); foreach (Boss boss in FindObjectsByType<Boss>(FindObjectsSortMode.None)) if (boss != null) boss.ResetForSession(); }
     private void ShowPreparation() { PlayBackgroundMusic(preparationBackgroundMusic, loopPreparationBackgroundMusic, earthStationBackgroundMusicVolume); PlayEarthStationLoop(); currentState = GameState.None; totalRemainingTime = TotalDuration; sessionEndSent = false; waveRemainingTime = 0; StopMovement(); cameraParent.position = new Vector3(routeOrigin.x, resultY, routeOrigin.z); cameraParent.rotation = initialRotation; ApplyCameraLocalTransforms(); ChangeScreen(GameScreen.Preparation); UpdateTimerText(); UpdateScoreText(); UpdateResultDisplay(); }
 
     private void ChangeScreen(GameScreen screen) { currentScreen = screen; SetScreenActiveSafely(preparationScreen, screen == GameScreen.Preparation); SetScreenActiveSafely(gameScreen, screen == GameScreen.Game); SetScreenActiveSafely(resultScreen, screen == GameScreen.Result); }

@@ -242,7 +242,7 @@ Canvas:
   serializedVersion: 3
   m_RenderMode: 1
   m_Camera: {fileID: 898245228}
-  m_PlaneDistance: 100
+  m_PlaneDistance: 0.5
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
   m_OverrideSorting: 0
@@ -377,7 +377,7 @@ Canvas:
   serializedVersion: 3
   m_RenderMode: 1
   m_Camera: {fileID: 2107774012}
-  m_PlaneDistance: 100
+  m_PlaneDistance: 0.5
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
   m_OverrideSorting: 0
@@ -1231,7 +1231,7 @@ Canvas:
   serializedVersion: 3
   m_RenderMode: 1
   m_Camera: {fileID: 1981245561}
-  m_PlaneDistance: 100
+  m_PlaneDistance: 0.5
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
   m_OverrideSorting: 0
@@ -1519,6 +1519,10 @@ PrefabInstance:
     - target: {fileID: 2930253122065459972, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: maxHealth
       value: 100000000
+      objectReference: {fileID: 0}
+    - target: {fileID: 2930253122065459972, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
+      propertyPath: scoreValue
+      value: 1000
       objectReference: {fileID: 0}
     - target: {fileID: 2930253122065459972, guid: 1d8650e3f36fb468a863bf832ea2b507, type: 3}
       propertyPath: gameManager
@@ -2023,9 +2027,11 @@ MonoBehaviour:
   unityUdpReceivePort: 5002
   startConnectionOnEnable: 1
   startGameAfterPrepare: 1
-  sessionReadyPreshowSound: {fileID: 8300000, guid: 1cb745e317fe4b129f00821ee0adfba1, type: 3}
-  sessionReadyPreshowSource: {fileID: 0}
-  sessionReadyPreshowVolume: 4
+  preshowPartASound: {fileID: 8300000, guid: 4e6c3670132047d8abf95b2cd1791af1, type: 3}
+  preshowPartBSound: {fileID: 8300000, guid: 27a5e91f486b4dcfa713c6e0901492fd, type: 3}
+  preshowSource: {fileID: 0}
+  preshowVolume: 4
+  preshowPartBDelaySeconds: 3
   onWarheadPrepared:
     m_PersistentCalls:
       m_Calls: []
@@ -2576,6 +2582,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1314707942}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: addedCountPattern1
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: impactEffectsParent
       value: 
       objectReference: {fileID: 1927960802}
@@ -2899,6 +2909,10 @@ PrefabInstance:
       propertyPath: aimPointerImage
       value: 
       objectReference: {fileID: 1558029062}
+    - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
+      propertyPath: addedCountPattern1
+      value: 0.5
+      objectReference: {fileID: 0}
     - target: {fileID: 8665263754141797977, guid: 818547bdfb5b14a6f88e69eb1177dfdd, type: 3}
       propertyPath: impactEffectsParent
       value: 

@@ -69,6 +69,8 @@ public class Shooter : MonoBehaviour
     [SerializeField] private bool showPointerBeforeGame = true;
     [Tooltip("カーソルの元の大きさに掛ける倍率。1で等倍、2で2倍です。")]
     [SerializeField, Min(0f)] private float pointerSizeMultiplier = 1f;
+    [Tooltip("照準Canvasの描画順。HUD(100)や上昇演出の背景(50)より大きくして、照準が隠れないようにします。")]
+    [SerializeField] private int pointerCanvasSortingOrder = 200;
 
     private Vector3 originalPointerScale = Vector3.one;
     private bool hasOriginalPointerScale;
@@ -288,12 +290,14 @@ public class Shooter : MonoBehaviour
     {
         if (data == null || data.podId != podId) return;
         shuttleAimValid = data.valid;
-        shuttleScreen = NormalizeScreenName(data.screen);
         if (!data.valid)
         {
+            // 無効なAimでは画面名も信用せず、最後に有効だった位置・画面に照準を残す。
             if (hidePointerWhenInvalid) HideAimPointer();
             return;
         }
+
+        shuttleScreen = ResolveScreenName(data.screen);
 
         shuttleAimX = Mathf.Clamp01(data.x);
         shuttleAimY = Mathf.Clamp01(data.y);
@@ -307,7 +311,7 @@ public class Shooter : MonoBehaviour
         UpdateAimPointerSprite();
         float shotX = Mathf.Clamp01(data.x);
         float shotY = Mathf.Clamp01(data.y);
-        string shotScreen = NormalizeScreenName(data.screen);
+        string shotScreen = ResolveScreenName(data.screen);
         if (updatePointer)
         {
             shuttleAimValid = true;
@@ -372,7 +376,13 @@ public class Shooter : MonoBehaviour
             return;
         }
 
-        if (aimPointer.parent != container) aimPointer.SetParent(container, false);
+        if (aimPointer.parent != container)
+        {
+            aimPointer.SetParent(container, false);
+            // 同じCanvas内の他のUIより手前に描画する。
+            aimPointer.SetAsLastSibling();
+        }
+        PreparePointerCanvas(container, screen);
         UpdateAimPointerSize();
         x = Mathf.Clamp01(x);
         y = Mathf.Clamp01(y);
@@ -380,8 +390,34 @@ public class Shooter : MonoBehaviour
         Vector2 anchor = new Vector2(x, y);
         aimPointer.anchorMin = anchor;
         aimPointer.anchorMax = anchor;
-        aimPointer.anchoredPosition = Vector2.zero;
+        // Zや回転が残っているとCanvas面から外れて描画されないことがあるため、常にCanvas面上へ戻す。
+        aimPointer.anchoredPosition3D = Vector3.zero;
+        aimPointer.localRotation = Quaternion.identity;
         aimPointer.gameObject.SetActive(true);
+    }
+
+    /// <summary>
+    /// 照準を載せるCanvasを、その画面のCameraと同じDisplayに出し、HUDより手前に描画させます。
+    /// GameManagerはsettings.jsonでCameraの出力Displayを変えるため、Canvas側の固定値のままだと
+    /// 照準だけ別のDisplayへ描画されて見えなくなります。
+    /// </summary>
+    private void PreparePointerCanvas(RectTransform container, string screen)
+    {
+        Canvas canvas = container.GetComponentInParent<Canvas>(true);
+        if (canvas == null) return;
+        canvas = canvas.rootCanvas;
+
+        Camera screenCamera = GetCameraForScreen(screen);
+        if (screenCamera != null)
+        {
+            if (canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+                canvas.targetDisplay = screenCamera.targetDisplay;
+            else if (canvas.renderMode == RenderMode.ScreenSpaceCamera)
+                canvas.worldCamera = screenCamera;
+        }
+
+        if (canvas.sortingOrder < pointerCanvasSortingOrder)
+            canvas.sortingOrder = pointerCanvasSortingOrder;
     }
 
     private Camera GetCameraForScreen(string screen)
@@ -412,6 +448,31 @@ public class Shooter : MonoBehaviour
     private static string NormalizeScreenName(string screen)
     {
         return screen == "left" || screen == "right" || screen == "center" ? screen : "center";
+    }
+
+    /// <summary>
+    /// Shuttleから届いた画面名を解釈します。大文字小文字や前後の空白は無視し、
+    /// 解釈できない値の場合は"center"ではなくこのプレイヤー自身の画面を使います
+    /// (左右のプレイヤーの照準が中央画面へ飛んで消えたように見えるのを防ぐため)。
+    /// </summary>
+    private string ResolveScreenName(string screen)
+    {
+        string value = string.IsNullOrWhiteSpace(screen) ? string.Empty : screen.Trim().ToLowerInvariant();
+        switch (value)
+        {
+            case "left":
+            case "l":
+                return "left";
+            case "center":
+            case "centre":
+            case "c":
+                return "center";
+            case "right":
+            case "r":
+                return "right";
+            default:
+                return GetScreenNameForPlayer(playerIndex);
+        }
     }
 
     public void SetExternalEffectMode(int value)

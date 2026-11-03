@@ -980,17 +980,11 @@ public sealed class ShuttleSessionController : MonoBehaviour
         return currentSessionId >= 0 && sid == currentSessionId;
     }
 
+    // 画面名は大文字小文字・空白だけ揃えて渡す。解釈できない値の扱い(そのプレイヤー自身の画面を使う)は
+    // Shooter側で決めるため、ここで"center"に置き換えない。
     private static string NormalizeScreen(string screen)
     {
-        switch (screen)
-        {
-            case "left":
-            case "center":
-            case "right":
-                return screen;
-            default:
-                return "center";
-        }
+        return string.IsNullOrWhiteSpace(screen) ? string.Empty : screen.Trim().ToLowerInvariant();
     }
 
     private void ResetSessionState()

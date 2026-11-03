@@ -155,6 +155,11 @@ public sealed class ShuttleSessionController : MonoBehaviour
 
     private void Awake()
     {
+        // フォーカスがShuttle等の別ウィンドウにあってもプレイヤーループを止めない。
+        // 止まるとTCP接続・受信の継続やsession_prepareの処理(Update経由)が進まず、
+        // Unityをクリックするまで準備が完了しなくなる。
+        Application.runInBackground = true;
+
         ConfigureLogFilePath();
 
         if (gameManager == null)
@@ -253,20 +258,23 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         while (!token.IsCancellationRequested)
         {
+            TcpClient client = null;
             try
             {
-                TcpClient client = new TcpClient();
+                client = new TcpClient();
                 client.NoDelay = true;
 
                 WriteCommunicationLog(
                     "TCP CONNECT",
                     $"接続開始 {shuttleHost}:{shuttleTcpPort}");
 
-                await client.ConnectAsync(shuttleHost, shuttleTcpPort);
+                // メインスレッドに戻さない。戻すとUnityのプレイヤーループが動いていない間、接続・受信が止まる。
+                await client.ConnectAsync(shuttleHost, shuttleTcpPort).ConfigureAwait(false);
 
                 if (token.IsCancellationRequested)
                 {
                     client.Close();
+                    client = null;
                     break;
                 }
 
@@ -287,6 +295,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
                 {
                     CloseCurrentTcpConnectionWithoutLock();
                     tcpClient = client;
+                    client = null;
                     tcpReader = reader;
                     tcpWriter = writer;
                     tcpConnected = true;
@@ -300,7 +309,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
                         $"ShuttleへTCP接続しました。{shuttleHost}:{shuttleTcpPort}",
                         this));
 
-                await ReceiveTcpLinesAsync(reader, token);
+                await ReceiveTcpLinesAsync(reader, token).ConfigureAwait(false);
             }
             catch (ObjectDisposedException) when (token.IsCancellationRequested)
             {
@@ -323,13 +332,15 @@ public sealed class ShuttleSessionController : MonoBehaviour
             }
             finally
             {
+                // 接続に失敗したクライアントはtcpClientに入らないため、ここで破棄する。
+                try { client?.Close(); } catch { }
                 CloseCurrentTcpConnection();
             }
 
             if (!reconnectTcpAutomatically || token.IsCancellationRequested)
                 break;
 
-            await DelaySeconds(reconnectIntervalSeconds, token);
+            await DelaySeconds(reconnectIntervalSeconds, token).ConfigureAwait(false);
         }
     }
 
@@ -339,7 +350,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
     {
         while (!token.IsCancellationRequested)
         {
-            string line = await reader.ReadLineAsync();
+            string line = await reader.ReadLineAsync().ConfigureAwait(false);
 
             if (line == null)
                 break;
@@ -1067,7 +1078,7 @@ public sealed class ShuttleSessionController : MonoBehaviour
         try
         {
             int milliseconds = Mathf.Max(1, Mathf.RoundToInt(seconds * 1000f));
-            await Task.Delay(milliseconds, token);
+            await Task.Delay(milliseconds, token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
